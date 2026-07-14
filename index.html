@@ -24,7 +24,6 @@
         </div>
 
         <div class="space-y-3">
-            <!-- BTC -->
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] font-medium text-slate-400">BTC</span>
@@ -33,7 +32,6 @@
                 <div id="btc-price" class="text-xs font-mono text-slate-200 tabular">----</div>
             </div>
 
-            <!-- ETH -->
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] font-medium text-slate-400">ETH</span>
@@ -60,6 +58,10 @@
         let lastPrices = { btc: 0, eth: 0 };
         let isFetching = false;
 
+        // --- NEW TIMING VARIABLES ---
+        const INTERVAL = 1000; // Target interval: 1 second
+        let nextExpectedTick = Date.now();
+
         async function fetchRates() {
             if (isFetching) return;
             isFetching = true;
@@ -82,6 +84,18 @@
                 statusDot.style.backgroundColor = '#ef4444';
             } finally {
                 isFetching = false;
+                
+                // --- CHRONO SYNC LOGIC ---
+                // Calculate how much drift occurred during the fetch call
+                const drift = Date.now() - nextExpectedTick;
+                
+                // Establish when the next tick *should* naturally happen
+                nextExpectedTick += INTERVAL;
+                
+                // Subtract the drift from the next delay to automatically correct course
+                const nextDelay = Math.max(0, INTERVAL - drift);
+                
+                setTimeout(fetchRates, nextDelay);
             }
         }
 
@@ -101,9 +115,8 @@
             }
         }
 
+        // Kickstart the self-correcting loop immediately
         fetchRates();
-        setInterval(fetchRates, 1000);
     </script>
 </body>
 </html>
-
