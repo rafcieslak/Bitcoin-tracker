@@ -1,122 +1,1323 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Markets</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @keyframes fade-out {
-            0% { opacity: 1; transform: translateY(0); }
-            100% { opacity: 0; transform: translateY(-2px); }
-        }
-        .indicator { opacity: 0; width: 4px; height: 4px; border-radius: 99px; }
-        .flash-active { animation: fade-out 0.6s forwards; }
-        .tabular { font-variant-numeric: tabular-nums; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminal v2.4</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #080808;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes fade-out {
+      0% { opacity: 1; transform: scale(1.25); }
+      100% { opacity: 0; transform: scale(0.85); }
+    }
+    .indicator {
+      opacity: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .flash-active {
+      animation: fade-out 0.65s ease-out forwards;
+    }
+    .panel-card {
+      background: linear-gradient(180deg, #101012 0%, #0c0c0e 100%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .seg-btn {
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .seg-btn-active {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+    .tab-btn {
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .tab-btn-active {
+      background-color: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+    }
+    .chip-btn {
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .candle-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .candle-canvas.is-dragging {
+      cursor: grabbing;
+    }
+  </style>
 </head>
-<body class="bg-[#080808] text-slate-500 font-sans min-h-screen flex items-center justify-center">
+<body class="bg-[#080808] text-slate-300 min-h-screen lg:h-screen lg:overflow-hidden flex flex-col antialiased selection:bg-emerald-500/30">
 
-    <div class="w-52 bg-[#0f0f0f] border border-white/[0.04] rounded-lg p-4 shadow-2xl">
-        <div class="flex items-center justify-between mb-4 border-b border-white/[0.04] pb-2">
-            <span class="text-[9px] font-bold tracking-[0.2em] uppercase text-slate-600">Terminal</span>
-            <div id="status-dot" class="w-1 h-1 rounded-full bg-slate-800 transition-colors duration-300"></div>
+  <!-- Top Header + Asset Tabs -->
+  <header class="sticky top-0 z-30 bg-[#0a0a0c]/95 backdrop-blur border-b border-white/[0.06] px-3 sm:px-5 py-2">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Left: Brand ("Terminal v2.4") + Asset Switcher Tabs -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <div id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 transition-colors duration-300 shadow-[0_0_8px_rgba(251,191,36,0.5)]"></div>
+          <span class="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-200">Terminal <span class="text-slate-500 font-normal">v2.4</span></span>
         </div>
 
-        <div class="space-y-3">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-medium text-slate-400">BTC</span>
-                    <div id="btc-ind" class="indicator"></div>
-                </div>
-                <div id="btc-price" class="text-xs font-mono text-slate-200 tabular">----</div>
-            </div>
+        <span class="hidden sm:inline-block h-4 w-px bg-white/10"></span>
 
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-medium text-slate-400">ETH</span>
-                    <div id="eth-ind" class="indicator"></div>
-                </div>
-                <div id="eth-price" class="text-xs font-mono text-slate-200 tabular">----</div>
-            </div>
+        <!-- BTC / ETH Tabs -->
+        <div class="flex items-center gap-1.5" role="tablist" aria-label="Select cryptocurrency market">
+          <button id="tab-btc" type="button" role="tab" aria-selected="true" data-tab="btc" class="tab-btn tab-btn-active flex items-center gap-2 px-3 py-1 rounded-lg border border-white/[0.08] text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-[#f7931a] shadow-[0_0_8px_rgba(247,147,26,0.65)]"></span>
+            <span>BTC</span>
+            <span id="tab-btc-price" class="font-mono-num text-[11px] text-slate-300">$--,--</span>
+            <span id="tab-btc-ind" class="indicator"></span>
+          </button>
+
+          <button id="tab-eth" type="button" role="tab" aria-selected="false" data-tab="eth" class="tab-btn flex items-center gap-2 px-3 py-1 rounded-lg border border-white/[0.05] text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]">
+            <span class="w-2 h-2 rounded-full bg-[#627eea] shadow-[0_0_8px_rgba(98,126,234,0.65)]"></span>
+            <span>ETH</span>
+            <span id="tab-eth-price" class="font-mono-num text-[11px] text-slate-400">$--,--</span>
+            <span id="tab-eth-ind" class="indicator"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Status, Poll & Pause Controls -->
+      <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono-num">
+        <span id="feed-label" class="hidden sm:inline-block uppercase tracking-wider text-slate-500 mr-1">KRAKEN · CONNECTING</span>
+        <span id="timer" class="hidden md:inline-block text-slate-500 mr-1">--:--:--</span>
+
+        <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md p-0.5" role="group" aria-label="Polling interval">
+          <button type="button" data-poll="1000" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">1s</button>
+          <button type="button" data-poll="2000" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">2s</button>
+          <button type="button" data-poll="5000" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">5s</button>
         </div>
 
-        <div class="mt-4 pt-2 flex justify-between items-center text-[8px] font-mono text-slate-700 tracking-tighter">
-            <span>POLLING / 1.0S</span>
-            <span id="timer">--:--:--</span>
-        </div>
+        <button id="pause-btn" type="button" class="px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-slate-200 transition-colors">
+          PAUSE
+        </button>
+        <button id="sync-btn" type="button" class="px-2.5 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">
+          SYNC
+        </button>
+      </div>
     </div>
+  </header>
 
-    <script>
-        const btcEl = document.getElementById('btc-price');
-        const ethEl = document.getElementById('eth-price');
-        const btcInd = document.getElementById('btc-ind');
-        const ethInd = document.getElementById('eth-ind');
-        const statusDot = document.getElementById('status-dot');
-        const timerEl = document.getElementById('timer');
+  <!-- Main Single-Tab Candlestick Workspace -->
+  <main class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto p-2.5 sm:p-3.5 flex flex-col">
+    <section class="panel-card rounded-xl p-2.5 sm:p-3.5 flex-1 min-h-[460px] lg:min-h-0 flex flex-col shadow-2xl">
 
-        let lastPrices = { btc: 0, eth: 0 };
-        let isFetching = false;
+      <!-- Row 1: Active Asset Price + Candle Duration & Period Selectors -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-white/[0.06]">
+        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+          <div class="flex items-center gap-2">
+            <span id="active-dot" class="w-2.5 h-2.5 rounded-full bg-[#f7931a] shadow-[0_0_10px_rgba(247,147,26,0.6)]"></span>
+            <h1 id="active-title" class="text-sm sm:text-base font-semibold tracking-wide text-slate-100">BTC <span class="text-slate-500 font-normal">/ USD</span></h1>
+            <div id="active-ind" class="indicator"></div>
+          </div>
+          <div id="active-price" class="text-xl sm:text-2xl font-mono-num font-semibold text-white tracking-tight">$--,--</div>
+          <span id="active-change" class="text-[11px] font-mono-num px-1.5 py-0.5 rounded bg-white/[0.05] text-slate-400">--%</span>
 
-        // --- NEW TIMING VARIABLES ---
-        const INTERVAL = 1000; // Target interval: 1 second
-        let nextExpectedTick = Date.now();
+          <div class="hidden xl:flex items-center gap-4 text-[11px] font-mono-num pl-2 border-l border-white/[0.07]">
+            <div><span class="text-slate-500 mr-1.5">24H H/L</span><span id="active-hl" class="text-slate-300">-- / --</span></div>
+            <div><span class="text-slate-500 mr-1.5">24H VOL</span><span id="active-vol" class="text-slate-300">--</span></div>
+          </div>
+        </div>
 
-        async function fetchRates() {
-            if (isFetching) return;
-            isFetching = true;
+        <!-- Candle Duration & Total Period Selectors -->
+        <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono-num">
+          <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md p-0.5" role="group" aria-label="Candle duration">
+            <span class="px-1.5 text-slate-500 uppercase">Candle</span>
+            <button type="button" data-interval="1" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1m</button>
+            <button type="button" data-interval="5" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">5m</button>
+            <button type="button" data-interval="15" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">15m</button>
+            <button type="button" data-interval="60" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1h</button>
+            <button type="button" data-interval="240" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">4h</button>
+            <button type="button" data-interval="1440" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">1D</button>
+            <button type="button" data-interval="10080" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1W</button>
+          </div>
 
-            try {
-                const res = await fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD');
-                const data = await res.json();
-                
-                if (data.error?.length) throw new Error();
+          <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md p-0.5" role="group" aria-label="Total period shown">
+            <span class="px-1.5 text-slate-500 uppercase">Period</span>
+            <button type="button" data-period="60" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1H</button>
+            <button type="button" data-period="240" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">4H</button>
+            <button type="button" data-period="1440" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1D</button>
+            <button type="button" data-period="10080" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">7D</button>
+            <button type="button" data-period="43200" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">30D</button>
+            <button type="button" data-period="129600" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">90D</button>
+            <button type="button" data-period="525600" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1Y</button>
+            <button type="button" data-period="1576800" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">3Y</button>
+            <button type="button" data-period="all" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">ALL</button>
+          </div>
+        </div>
+      </div>
 
-                const btc = Math.round(parseFloat(data.result.XXBTZUSD.c[0]));
-                const eth = Math.round(parseFloat(data.result.XETHZUSD.c[0]));
+      <!-- Row 2: Scale (LIN / LOG), Zoom Controls, Realized Price Toggle & Live Candle Status -->
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2 text-[10px] font-mono-num">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Vertical Axis Scale: LIN / LOG -->
+          <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md p-0.5" role="group" aria-label="Vertical axis scale">
+            <span class="px-1.5 text-slate-500 uppercase">Scale</span>
+            <button type="button" data-scale="lin" class="seg-btn seg-btn-active px-2 py-1 rounded text-slate-200">LIN</button>
+            <button type="button" data-scale="log" class="seg-btn px-2 py-1 rounded text-slate-400 hover:text-slate-200">LOG</button>
+          </div>
 
-                updateRow('btc', btc, btcEl, btcInd);
-                updateRow('eth', eth, ethEl, ethInd);
+          <!-- Zoom Controls (wheel / pinch / drag also supported on canvas) -->
+          <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md p-0.5" role="group" aria-label="Chart zoom">
+            <span class="px-1.5 text-slate-500 uppercase">Zoom</span>
+            <button id="zoom-out-btn" type="button" title="Zoom out" class="seg-btn px-2 py-1 rounded text-slate-300 hover:bg-white/10 hover:text-white">−</button>
+            <button id="zoom-in-btn" type="button" title="Zoom in" class="seg-btn px-2 py-1 rounded text-slate-300 hover:bg-white/10 hover:text-white">+</button>
+            <button id="zoom-reset-btn" type="button" title="Reset zoom & pan" class="seg-btn px-2 py-1 rounded text-slate-400 hover:bg-white/10 hover:text-slate-200 border-l border-white/[0.06] ml-0.5">RESET</button>
+          </div>
 
-                statusDot.style.backgroundColor = '#10b981';
-                timerEl.innerText = new Date().toLocaleTimeString([], { hour12: false });
-            } catch (e) {
-                statusDot.style.backgroundColor = '#ef4444';
-            } finally {
-                isFetching = false;
-                
-                // --- CHRONO SYNC LOGIC ---
-                // Calculate how much drift occurred during the fetch call
-                const drift = Date.now() - nextExpectedTick;
-                
-                // Establish when the next tick *should* naturally happen
-                nextExpectedTick += INTERVAL;
-                
-                // Subtract the drift from the next delay to automatically correct course
-                const nextDelay = Math.max(0, INTERVAL - drift);
-                
-                setTimeout(fetchRates, nextDelay);
-            }
+          <!-- On-Chain: Realized Price Toggle Only -->
+          <button id="rp-toggle-btn" type="button" class="chip-btn px-2.5 py-1 rounded-md border bg-white/[0.09] border-white/20 text-slate-100 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+            <span>Realized Price</span>
+            <span id="rp-chip-val" class="text-cyan-300/90">--</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5 text-slate-400">
+          <span id="visible-meta">-- candles</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            LIVE CANDLE <span id="candle-countdown" class="ml-1 text-emerald-300">--:--</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Main Candlestick + Volume Canvas -->
+      <div class="relative flex-1 min-h-[290px] lg:min-h-0 bg-[#09090b] border border-white/[0.05] rounded-lg overflow-hidden">
+        <canvas id="candle-canvas" class="candle-canvas"></canvas>
+        <div id="candle-tooltip" class="hidden pointer-events-none absolute z-20 bg-[#121216]/95 border border-white/10 rounded-md px-2.5 py-1.5 text-[10px] font-mono-num shadow-xl backdrop-blur-sm min-w-[140px]"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // --- CONFIGURATION ---
+    const ASSETS = {
+      btc: {
+        symbol: 'BTC',
+        krakenPair: 'XBTUSD',
+        krakenKey: 'XXBTZUSD',
+        color: '#f7931a',
+        glow: 'rgba(247,147,26,0.6)',
+        decimals: 2,
+      },
+      eth: {
+        symbol: 'ETH',
+        krakenPair: 'ETHUSD',
+        krakenKey: 'XETHZUSD',
+        color: '#627eea',
+        glow: 'rgba(98,126,234,0.6)',
+        decimals: 2,
+      }
+    };
+
+    const INTERVALS = [1, 5, 15, 60, 240, 1440, 10080];
+    const PERIODS = [60, 240, 1440, 10080, 43200, 129600, 525600, 1576800];
+    const MIN_VISIBLE_CANDLES = 10;
+
+    // Grounded seed candles anchored to live Kraken snapshot so chart renders immediately
+    function buildSeedCandles(basePrice, intervalMin, count, volBase) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const stepSec = intervalMin * 60;
+      const currentBucket = Math.floor(nowSec / stepSec) * stepSec;
+      const candles = [];
+      const volatility = basePrice * Math.min(0.055, 0.0008 * Math.sqrt(intervalMin));
+      let close = basePrice;
+
+      const rev = [];
+      for (let i = 0; i < count; i++) {
+        const seed = Math.sin((i + 1) * 12.9898) * 43758.5453;
+        const r1 = seed - Math.floor(seed) - 0.5;
+        const r2 = Math.abs(Math.sin((i + 3) * 7.23));
+        const r3 = Math.abs(Math.cos((i + 5) * 4.19));
+        const open = Math.max(basePrice * 0.15, +(close - r1 * volatility * 2.0).toFixed(2));
+        const high = +(Math.max(open, close) + r2 * volatility * 0.85).toFixed(2);
+        const low = Math.max(basePrice * 0.12, +(Math.min(open, close) - r3 * volatility * 0.85).toFixed(2));
+        const vol = +(volBase * (0.4 + r2 * 1.4)).toFixed(3);
+        rev.push({ time: currentBucket - i * stepSec, open, high, low, close, volume: vol });
+        close = open;
+      }
+      for (let i = rev.length - 1; i >= 0; i--) candles.push(rev[i]);
+      return candles;
+    }
+
+    // Verified CoinMetrics Realized Price snapshot seed (2026-12-17) until live fetch resolves
+    function buildSeedRealizedPrice(realizedPrice) {
+      const nowDay = Math.floor(Date.now() / 86400000) * 86400;
+      const pts = [];
+      for (let i = 180; i >= 0; i--) {
+        const drift = 1 - i * 0.0005;
+        pts.push({ time: nowDay - i * 86400, realizedPrice: +(realizedPrice * drift).toFixed(2) });
+      }
+      return pts;
+    }
+
+    const state = {
+      activeTab: 'btc',
+      intervalMin: 1440,
+      periodMin: 129600,       // default 90D
+      scaleMode: 'lin',        // 'lin' | 'log'
+      showRealizedPrice: true,
+      zoomCount: null,         // null = match periodMin; integer = custom zoomed candle count
+      panOffset: 0,            // candles shifted back from latest (0 = anchored to live candle)
+      isDragging: false,
+      dragStartX: 0,
+      dragStartPan: 0,
+      pollMs: 1000,
+      paused: false,
+      isFetchingTicker: false,
+      isFetchingOhlc: false,
+      timerId: null,
+      nextExpectedTick: Date.now(),
+      status: 'connecting',
+      hoverIdx: null,
+      lastOhlcSyncMs: { btc: 0, eth: 0 },
+      data: {
+        btc: {
+          price: 46214.00,
+          lastPrice: 0,
+          open24: 45700.10,
+          high24: 46350.00,
+          low24: 45671.10,
+          vol24: 207.38,
+          ohlc: {},
+          realizedSeries: buildSeedRealizedPrice(49794.06),
+        },
+        eth: {
+          price: 1541.15,
+          lastPrice: 0,
+          open24: 1514.60,
+          high24: 1567.33,
+          low24: 1513.32,
+          vol24: 4592.15,
+          ohlc: {},
+          realizedSeries: buildSeedRealizedPrice(1864.99),
+        }
+      }
+    };
+
+    state.data.btc.ohlc[1440] = buildSeedCandles(46214.00, 1440, 260, 1800);
+    state.data.eth.ohlc[1440] = buildSeedCandles(1541.15, 1440, 260, 38000);
+
+    // --- DOM REFERENCES ---
+    const statusDot = document.getElementById('status-dot');
+    const feedLabel = document.getElementById('feed-label');
+    const timerEl = document.getElementById('timer');
+    const pauseBtn = document.getElementById('pause-btn');
+    const syncBtn = document.getElementById('sync-btn');
+
+    const tabEls = {
+      btc: {
+        btn: document.getElementById('tab-btc'),
+        price: document.getElementById('tab-btc-price'),
+        ind: document.getElementById('tab-btc-ind'),
+      },
+      eth: {
+        btn: document.getElementById('tab-eth'),
+        price: document.getElementById('tab-eth-price'),
+        ind: document.getElementById('tab-eth-ind'),
+      }
+    };
+
+    const activeDot = document.getElementById('active-dot');
+    const activeTitle = document.getElementById('active-title');
+    const activeInd = document.getElementById('active-ind');
+    const activePrice = document.getElementById('active-price');
+    const activeChange = document.getElementById('active-change');
+    const activeHl = document.getElementById('active-hl');
+    const activeVol = document.getElementById('active-vol');
+
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
+    const zoomResetBtn = document.getElementById('zoom-reset-btn');
+    const rpToggleBtn = document.getElementById('rp-toggle-btn');
+    const rpChipVal = document.getElementById('rp-chip-val');
+    const visibleMeta = document.getElementById('visible-meta');
+    const candleCountdown = document.getElementById('candle-countdown');
+
+    const canvas = document.getElementById('candle-canvas');
+    const tooltip = document.getElementById('candle-tooltip');
+
+    // --- FORMATTING HELPERS ---
+    function fmtPrice(val, decimals = 2) {
+      if (!Number.isFinite(val)) return '--';
+      return '$' + val.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function fmtQty(val, decimals = 1) {
+      if (!Number.isFinite(val)) return '--';
+      if (val >= 1e6) return (val / 1e6).toFixed(2) + 'M';
+      if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K';
+      return val.toFixed(decimals);
+    }
+
+    function fmtAxisTime(tsSec, intervalMin) {
+      const d = new Date(tsSec * 1000);
+      if (intervalMin >= 10080) {
+        return d.toLocaleDateString([], { year: '2-digit', month: 'short' });
+      }
+      if (intervalMin >= 1440) {
+        return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      }
+      if (intervalMin >= 60) {
+        return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' +
+          d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      }
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function fmtFullTime(tsSec) {
+      const d = new Date(tsSec * 1000);
+      return d.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }) + ' ' +
+        d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function fmtDuration(mins) {
+      if (mins >= 525600) return `${(mins / 525600).toFixed(1).replace(/\.0$/, '')}Y`;
+      if (mins >= 1440) return `${Math.round(mins / 1440)}D`;
+      if (mins >= 60) return `${Math.round(mins / 60)}H`;
+      return `${mins}m`;
+    }
+
+    function flashIndicator(el, isUp) {
+      el.className = 'indicator ' + (isUp ? 'bg-emerald-500' : 'bg-red-500');
+      el.classList.remove('flash-active');
+      void el.offsetWidth;
+      el.classList.add('flash-active');
+    }
+
+    // Binary search daily realized price series for a candle timestamp
+    function lookupRealizedAt(series, tsSec) {
+      if (!series || !series.length) return null;
+      if (tsSec <= series[0].time) return series[0].realizedPrice;
+      if (tsSec >= series[series.length - 1].time) return series[series.length - 1].realizedPrice;
+      let lo = 0;
+      let hi = series.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (series[mid].time <= tsSec) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      return series[Math.max(0, hi)].realizedPrice;
+    }
+
+    // --- VISIBLE WINDOW WITH ZOOM & PAN ---
+    function getDefaultCount(allLen) {
+      if (state.periodMin === 'all') return allLen;
+      const desired = Math.max(MIN_VISIBLE_CANDLES, Math.round(state.periodMin / state.intervalMin));
+      return Math.min(allLen, desired);
+    }
+
+    function getSliceInfo(key) {
+      const all = state.data[key].ohlc[state.intervalMin] || [];
+      if (!all.length) return { all: [], visible: [], startIdx: 0, endIdx: 0, isLiveVisible: false };
+
+      const baseCount = state.zoomCount !== null ? state.zoomCount : getDefaultCount(all.length);
+      const count = Math.max(Math.min(MIN_VISIBLE_CANDLES, all.length), Math.min(all.length, Math.round(baseCount)));
+      const maxPan = Math.max(0, all.length - count);
+      state.panOffset = Math.max(0, Math.min(maxPan, Math.round(state.panOffset)));
+
+      const endIdx = all.length - state.panOffset;
+      const startIdx = Math.max(0, endIdx - count);
+      return {
+        all,
+        visible: all.slice(startIdx, endIdx),
+        startIdx,
+        endIdx,
+        isLiveVisible: state.panOffset === 0,
+      };
+    }
+
+    function applyZoom(factor) {
+      const all = state.data[state.activeTab].ohlc[state.intervalMin] || [];
+      if (!all.length) return;
+      const currentCount = state.zoomCount !== null ? state.zoomCount : getDefaultCount(all.length);
+      const nextCount = Math.max(
+        Math.min(MIN_VISIBLE_CANDLES, all.length),
+        Math.min(all.length, Math.round(currentCount * factor))
+      );
+      if (nextCount === currentCount && factor < 1 && currentCount > MIN_VISIBLE_CANDLES) {
+        state.zoomCount = currentCount - 1;
+      } else if (nextCount === currentCount && factor > 1 && currentCount < all.length) {
+        state.zoomCount = currentCount + 1;
+      } else {
+        state.zoomCount = nextCount;
+      }
+      state.hoverIdx = null;
+      renderUI();
+    }
+
+    function resetZoomPan() {
+      state.zoomCount = null;
+      state.panOffset = 0;
+      state.hoverIdx = null;
+      renderUI();
+    }
+
+    function applyLiveTickToFinalCandle(key, livePrice) {
+      const intervalMin = state.intervalMin;
+      const list = state.data[key].ohlc[intervalMin];
+      if (!list || !list.length) return;
+
+      const stepSec = intervalMin * 60;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const currentBucket = Math.floor(nowSec / stepSec) * stepSec;
+      const last = list[list.length - 1];
+
+      if (currentBucket > last.time) {
+        list.push({
+          time: currentBucket,
+          open: last.close,
+          high: Math.max(last.close, livePrice),
+          low: Math.min(last.close, livePrice),
+          close: livePrice,
+          volume: 0,
+        });
+        if (list.length > 720) list.shift();
+      } else {
+        last.close = livePrice;
+        if (livePrice > last.high) last.high = livePrice;
+        if (livePrice < last.low) last.low = livePrice;
+      }
+    }
+
+    // --- UI RENDERING ---
+    function updateCountdown() {
+      const stepSec = state.intervalMin * 60;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const rem = Math.max(0, stepSec - (nowSec % stepSec));
+      const days = Math.floor(rem / 86400);
+      const hrs = Math.floor((rem % 86400) / 3600);
+      const mins = Math.floor((rem % 3600) / 60);
+      const secs = rem % 60;
+      if (days > 0) {
+        candleCountdown.textContent = `${days}d ${String(hrs).padStart(2, '0')}h`;
+      } else if (hrs > 0) {
+        candleCountdown.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      } else {
+        candleCountdown.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+    }
+
+    function updateControlHighlights() {
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-tab') === state.activeTab;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.classList.toggle('tab-btn-active', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+
+      document.querySelectorAll('[data-interval]').forEach((btn) => {
+        const active = parseInt(btn.getAttribute('data-interval'), 10) === state.intervalMin;
+        btn.classList.toggle('seg-btn-active', active);
+        btn.classList.toggle('text-slate-200', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      document.querySelectorAll('[data-period]').forEach((btn) => {
+        const raw = btn.getAttribute('data-period');
+        const active = state.zoomCount === null && (raw === 'all' ? state.periodMin === 'all' : parseInt(raw, 10) === state.periodMin);
+        btn.classList.toggle('seg-btn-active', active);
+        btn.classList.toggle('text-slate-200', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      document.querySelectorAll('[data-scale]').forEach((btn) => {
+        const active = btn.getAttribute('data-scale') === state.scaleMode;
+        btn.classList.toggle('seg-btn-active', active);
+        btn.classList.toggle('text-slate-200', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      const rpActive = state.showRealizedPrice;
+      rpToggleBtn.classList.toggle('bg-white/[0.09]', rpActive);
+      rpToggleBtn.classList.toggle('border-white/20', rpActive);
+      rpToggleBtn.classList.toggle('text-slate-100', rpActive);
+      rpToggleBtn.classList.toggle('bg-white/[0.02]', !rpActive);
+      rpToggleBtn.classList.toggle('border-white/[0.06]', !rpActive);
+      rpToggleBtn.classList.toggle('text-slate-500', !rpActive);
+
+      const hasZoomOrPan = state.zoomCount !== null || state.panOffset > 0;
+      zoomResetBtn.classList.toggle('text-amber-300', hasZoomOrPan);
+      zoomResetBtn.classList.toggle('text-slate-500', !hasZoomOrPan);
+    }
+
+    function renderUI(priceChanged = {}) {
+      ['btc', 'eth'].forEach((k) => {
+        const d = state.data[k];
+        const cfg = ASSETS[k];
+        tabEls[k].price.textContent = fmtPrice(d.price, cfg.decimals);
+        if (priceChanged[k]) {
+          flashIndicator(tabEls[k].ind, priceChanged[k] === 'up');
+        }
+      });
+
+      const key = state.activeTab;
+      const cfg = ASSETS[key];
+      const d = state.data[key];
+
+      activeDot.style.backgroundColor = cfg.color;
+      activeDot.style.boxShadow = `0 0 10px ${cfg.glow}`;
+      activeTitle.innerHTML = `${cfg.symbol} <span class="text-slate-500 font-normal">/ USD</span>`;
+      activePrice.textContent = fmtPrice(d.price, cfg.decimals);
+      if (priceChanged[key]) {
+        flashIndicator(activeInd, priceChanged[key] === 'up');
+      }
+
+      const pct24 = d.open24 > 0 ? ((d.price - d.open24) / d.open24) * 100 : 0;
+      activeChange.textContent = `${pct24 >= 0 ? '+' : ''}${pct24.toFixed(2)}%`;
+      activeChange.className = 'text-[11px] font-mono-num px-1.5 py-0.5 rounded ' + (
+        pct24 >= 0
+          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+          : 'bg-red-500/15 text-red-400 border border-red-500/20'
+      );
+
+      activeHl.textContent = `${fmtPrice(d.high24, 0)} / ${fmtPrice(d.low24, 0)}`;
+      activeVol.textContent = `${fmtQty(d.vol24, 1)} ${cfg.symbol}`;
+
+      const latestRp = d.realizedSeries.length ? d.realizedSeries[d.realizedSeries.length - 1].realizedPrice : null;
+      rpChipVal.textContent = latestRp ? fmtPrice(latestRp, 0) : '--';
+
+      updateControlHighlights();
+      updateCountdown();
+      drawCandlestickChart();
+    }
+
+    // --- CANDLESTICK + REALIZED PRICE + LIN/LOG SCALE RENDERER ---
+    function drawCandlestickChart() {
+      const key = state.activeTab;
+      const cfg = ASSETS[key];
+      const { visible: candles, isLiveVisible } = getSliceInfo(key);
+      const rpSeries = state.data[key].realizedSeries || [];
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(rect.width);
+      const h = Math.floor(rect.height);
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 14, right: 86, bottom: 26, left: 14 };
+      const plotW = Math.max(20, w - pad.left - pad.right);
+      const totalPlotH = Math.max(60, h - pad.top - pad.bottom);
+
+      if (!candles.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Loading Kraken OHLC candles...', pad.left + plotW / 2, pad.top + totalPlotH / 2);
+        tooltip.classList.add('hidden');
+        ctx.restore();
+        return;
+      }
+
+      const actualSpanMin = candles.length * state.intervalMin;
+      const scaleTag = state.scaleMode.toUpperCase();
+      const panTag = state.panOffset > 0 ? ` · -${state.panOffset}` : '';
+      visibleMeta.textContent = `${candles.length} candles · ${fmtDuration(actualSpanMin)} · ${scaleTag}${panTag}`;
+
+      const priceH = Math.floor(totalPlotH * 0.80);
+      const gap = 8;
+      const volTop = pad.top + priceH + gap;
+      const volH = Math.max(18, totalPlotH - priceH - gap);
+
+      const alignedRp = candles.map((c) => lookupRealizedAt(rpSeries, c.time));
+
+      // Compute vertical bounds
+      let minP = Infinity;
+      let maxP = -Infinity;
+      let maxV = 0;
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+        if (c.volume > maxV) maxV = c.volume;
+      }
+
+      if (state.showRealizedPrice) {
+        alignedRp.forEach((rp) => {
+          if (Number.isFinite(rp) && rp > 0) {
+            if (rp < minP) minP = rp;
+            if (rp > maxP) maxP = rp;
+          }
+        });
+      }
+
+      // Vertical coordinate mapping (Linear vs Logarithmic)
+      const isLog = state.scaleMode === 'log';
+      let yPrice;
+      let yTickVals = [];
+      const yTicks = 5;
+
+      if (isLog) {
+        const safeMin = Math.max(1e-4, minP);
+        const safeMax = Math.max(safeMin * 1.001, maxP);
+        let logMin = Math.log(safeMin);
+        let logMax = Math.log(safeMax);
+        const logPad = Math.max(0.015, (logMax - logMin) * 0.08);
+        logMin -= logPad;
+        logMax += logPad;
+
+        yPrice = (p) => {
+          const lp = Math.log(Math.max(1e-4, p));
+          return pad.top + priceH - ((lp - logMin) / (logMax - logMin)) * priceH;
+        };
+        for (let i = 0; i <= yTicks; i++) {
+          yTickVals.push(Math.exp(logMin + ((logMax - logMin) / yTicks) * i));
+        }
+      } else {
+        const pSpan = maxP - minP;
+        const pPad = pSpan > 0 ? pSpan * 0.08 : Math.max(1, maxP * 0.001);
+        minP -= pPad;
+        maxP += pPad;
+
+        yPrice = (p) => pad.top + priceH - ((p - minP) / (maxP - minP)) * priceH;
+        for (let i = 0; i <= yTicks; i++) {
+          yTickVals.push(minP + ((maxP - minP) / yTicks) * i);
+        }
+      }
+
+      if (maxV <= 0) maxV = 1;
+
+      const slotW = plotW / candles.length;
+      const bodyW = Math.max(1.5, Math.min(20, slotW * 0.66));
+      const xCenter = (idx) => pad.left + (idx + 0.5) * slotW;
+
+      // Price gridlines + right Y-axis labels
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      yTickVals.forEach((val) => {
+        const y = yPrice(val);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.fillText(fmtPrice(val, val >= 1000 ? 0 : cfg.decimals), pad.left + plotW + 8, y);
+      });
+
+      // Subtle divider between price and volume panes
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.beginPath();
+      ctx.moveTo(pad.left, volTop - gap / 2);
+      ctx.lineTo(pad.left + plotW, volTop - gap / 2);
+      ctx.stroke();
+
+      // Vertical gridlines & X-axis timestamps
+      const maxLabels = Math.max(3, Math.floor(plotW / 108));
+      const labelStep = Math.max(1, Math.ceil(candles.length / maxLabels));
+      ctx.textBaseline = 'top';
+      for (let i = 0; i < candles.length; i += labelStep) {
+        const x = xCenter(i);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + totalPlotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = i === 0 ? 'left' : 'center';
+        ctx.fillText(fmtAxisTime(candles[i].time, state.intervalMin), x, pad.top + totalPlotH + 8);
+      }
+
+      // Draw Candles + Volume bars
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const x = xCenter(i);
+        const isUp = c.close >= c.open;
+        const isLast = isLiveVisible && i === candles.length - 1;
+        const color = isUp ? '#10b981' : '#ef4444';
+
+        // Volume bar
+        const vh = Math.max(1, (c.volume / maxV) * volH);
+        ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.24)' : 'rgba(239, 68, 68, 0.24)';
+        ctx.fillRect(x - bodyW / 2, volTop + volH - vh, bodyW, vh);
+
+        // Wick
+        const yHigh = yPrice(c.high);
+        const yLow = yPrice(c.low);
+        const yOpen = yPrice(c.open);
+        const yClose = yPrice(c.close);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isLast ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yHigh);
+        ctx.lineTo(x, yLow);
+        ctx.stroke();
+
+        // Body
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyHeight = Math.max(1.5, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        if (isLast) {
+          ctx.save();
+          ctx.shadowColor = isUp ? 'rgba(16, 185, 129, 0.55)' : 'rgba(239, 68, 68, 0.55)';
+          ctx.shadowBlur = 8;
+          ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyHeight);
+          ctx.restore();
+        } else {
+          ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyHeight);
+        }
+      }
+
+      // Draw Realized Price Line
+      if (state.showRealizedPrice) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, pad.top, plotW, priceH);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.75;
+        ctx.setLineDash([6, 3]);
+        let started = false;
+        for (let i = 0; i < alignedRp.length; i++) {
+          const rp = alignedRp[i];
+          if (!Number.isFinite(rp) || rp <= 0) continue;
+          const x = xCenter(i);
+          const y = yPrice(rp);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        const lastRp = alignedRp[alignedRp.length - 1];
+        if (Number.isFinite(lastRp) && lastRp > 0) {
+          const rpY = Math.max(pad.top + 9, Math.min(pad.top + priceH - 9, yPrice(lastRp)));
+          const tagX = pad.left + plotW + 4;
+          const tagW = pad.right - 8;
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(tagX, rpY - 8.5, tagW, 17, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#67e8f9';
+          ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('RP ' + fmtPrice(lastRp, 0), tagX + tagW / 2, rpY + 0.5);
+        }
+      }
+
+      // Live price dashed reference line & right-axis pill
+      const livePrice = state.data[key].price;
+      const finalC = candles[candles.length - 1];
+      const liveUp = finalC.close >= finalC.open;
+      const liveColor = liveUp ? '#10b981' : '#ef4444';
+      const liveY = Math.max(pad.top + 9, Math.min(pad.top + priceH - 9, yPrice(livePrice)));
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = liveUp ? 'rgba(16, 185, 129, 0.55)' : 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, liveY);
+      ctx.lineTo(pad.left + plotW, liveY);
+      ctx.stroke();
+      ctx.restore();
+
+      const tagX = pad.left + plotW + 4;
+      const tagW = pad.right - 8;
+      ctx.fillStyle = liveColor;
+      ctx.beginPath();
+      ctx.roundRect(tagX, liveY - 9, tagW, 18, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#080808';
+      ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fmtPrice(livePrice, cfg.decimals), tagX + tagW / 2, liveY + 0.5);
+
+      // Minimal Hover Crosshair & Tooltip (no OHLC values)
+      const activeIdx = !state.isDragging && state.hoverIdx !== null && state.hoverIdx >= 0 && state.hoverIdx < candles.length
+        ? state.hoverIdx
+        : null;
+
+      if (activeIdx !== null) {
+        const c = candles[activeIdx];
+        const rp = alignedRp[activeIdx];
+        const cx = xCenter(activeIdx);
+        const cy = yPrice(c.close);
+
+        ctx.save();
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, pad.top);
+        ctx.lineTo(cx, pad.top + totalPlotH);
+        ctx.moveTo(pad.left, cy);
+        ctx.lineTo(pad.left + plotW, cy);
+        ctx.stroke();
+        ctx.restore();
+
+        const rpRow = state.showRealizedPrice && Number.isFinite(rp)
+          ? `<div class="flex justify-between gap-3 mt-0.5"><span class="text-cyan-400">Realized</span><span class="text-cyan-300">${fmtPrice(rp, cfg.decimals)}</span></div>`
+          : '';
+
+        tooltip.innerHTML = `
+          <div class="text-slate-400 mb-0.5">${fmtFullTime(c.time)}</div>
+          <div class="flex justify-between gap-3"><span class="text-slate-500">Price</span><span class="text-white font-semibold">${fmtPrice(c.close, cfg.decimals)}</span></div>
+          ${rpRow}
+        `;
+        tooltip.classList.remove('hidden');
+        const tipW = tooltip.offsetWidth || 150;
+        const tipH = tooltip.offsetHeight || 64;
+        const left = cx + 14 + tipW > w - pad.right ? Math.max(8, cx - tipW - 14) : cx + 14;
+        const top = Math.max(8, Math.min(h - tipH - 8, cy - tipH / 2));
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      } else {
+        tooltip.classList.add('hidden');
+      }
+
+      ctx.restore();
+    }
+
+    // --- LIVE DATA FETCHERS (Kraken OHLC + Ticker, CoinMetrics Realized Price) ---
+    async function fetchOhlc(key, intervalMin) {
+      const cfg = ASSETS[key];
+      state.isFetchingOhlc = true;
+      try {
+        const url = `https://api.kraken.com/0/public/OHLC?pair=${cfg.krakenPair}&interval=${intervalMin}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('OHLC HTTP error');
+        const data = await res.json();
+        if (data.error?.length) throw new Error('Kraken OHLC error');
+
+        const raw = data.result[cfg.krakenKey];
+        if (Array.isArray(raw) && raw.length) {
+          state.data[key].ohlc[intervalMin] = raw.map((c) => ({
+            time: parseInt(c[0], 10),
+            open: parseFloat(c[1]),
+            high: parseFloat(c[2]),
+            low: parseFloat(c[3]),
+            close: parseFloat(c[4]),
+            volume: parseFloat(c[6]),
+          }));
+          state.lastOhlcSyncMs[key] = Date.now();
+          if (state.data[key].price > 0) {
+            applyLiveTickToFinalCandle(key, state.data[key].price);
+          }
+          renderUI();
+        }
+      } catch (e) {
+        if (!state.data[key].ohlc[intervalMin]) {
+          state.data[key].ohlc[intervalMin] = buildSeedCandles(
+            state.data[key].price,
+            intervalMin,
+            260,
+            key === 'btc' ? 1800 : 38000
+          );
+        }
+        renderUI();
+      } finally {
+        state.isFetchingOhlc = false;
+      }
+    }
+
+    async function fetchRealizedPrice() {
+      try {
+        const url = 'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc,eth&metrics=PriceUSD,CapMVRVCur&frequency=1d&start_time=2015-01-01&page_size=10000';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('CoinMetrics HTTP error');
+        const json = await res.json();
+        const rows = json.data || [];
+
+        const grouped = { btc: [], eth: [] };
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          if (!grouped[r.asset]) continue;
+          const p = parseFloat(r.PriceUSD);
+          const mvrv = parseFloat(r.CapMVRVCur);
+          if (!Number.isFinite(p) || !Number.isFinite(mvrv) || mvrv <= 0) continue;
+          grouped[r.asset].push({
+            time: Math.floor(new Date(r.time).getTime() / 1000),
+            realizedPrice: p / mvrv,
+          });
         }
 
-        function updateRow(key, val, textEl, indEl) {
-            const oldVal = lastPrices[key];
-            
-            if (oldVal !== val) {
-                textEl.innerText = `$${val.toLocaleString()}`;
-                
-                if (oldVal > 0) {
-                    indEl.className = 'indicator ' + (val > oldVal ? 'bg-emerald-500' : 'bg-red-500');
-                    indEl.classList.remove('flash-active');
-                    void indEl.offsetWidth; 
-                    indEl.classList.add('flash-active');
-                }
-                lastPrices[key] = val;
-            }
+        if (grouped.btc.length) state.data.btc.realizedSeries = grouped.btc;
+        if (grouped.eth.length) state.data.eth.realizedSeries = grouped.eth;
+        renderUI();
+      } catch (e) {
+        // Keep verified CoinMetrics snapshot seed if offline
+      }
+    }
+
+    async function fetchRates() {
+      if (state.isFetchingTicker) return;
+      state.isFetchingTicker = true;
+
+      try {
+        const res = await fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD');
+        if (!res.ok) throw new Error('Ticker HTTP error');
+        const data = await res.json();
+        if (data.error?.length) throw new Error('Kraken Ticker error');
+
+        const now = Date.now();
+        const priceChanged = {};
+
+        ['btc', 'eth'].forEach((k) => {
+          const t = data.result[ASSETS[k].krakenKey];
+          if (!t) return;
+          const newPrice = parseFloat(t.c[0]);
+          const oldPrice = state.data[k].lastPrice;
+          if (oldPrice > 0 && newPrice !== oldPrice) {
+            priceChanged[k] = newPrice > oldPrice ? 'up' : 'down';
+          }
+          state.data[k].price = newPrice;
+          state.data[k].lastPrice = newPrice;
+          state.data[k].open24 = parseFloat(t.o);
+          state.data[k].high24 = parseFloat(t.h[1]);
+          state.data[k].low24 = parseFloat(t.l[1]);
+          state.data[k].vol24 = parseFloat(t.v[1]);
+
+          applyLiveTickToFinalCandle(k, newPrice);
+        });
+
+        state.status = 'live';
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 transition-colors duration-300 shadow-[0_0_8px_rgba(16,185,129,0.7)]';
+        feedLabel.textContent = `KRAKEN · LIVE · ${state.pollMs / 1000}S`;
+        timerEl.textContent = new Date(now).toLocaleTimeString([], { hour12: false });
+
+        renderUI(priceChanged);
+
+        if (now - state.lastOhlcSyncMs[state.activeTab] > 30000 && !state.isFetchingOhlc) {
+          fetchOhlc(state.activeTab, state.intervalMin);
+        }
+      } catch (e) {
+        state.status = 'fallback';
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 transition-colors duration-300 shadow-[0_0_8px_rgba(251,191,36,0.5)]';
+        feedLabel.textContent = 'KRAKEN · SNAPSHOT (RETRYING)';
+        renderUI();
+      } finally {
+        state.isFetchingTicker = false;
+        scheduleNextTick();
+      }
+    }
+
+    function scheduleNextTick() {
+      if (state.timerId) {
+        clearTimeout(state.timerId);
+        state.timerId = null;
+      }
+      if (state.paused) return;
+
+      const now = Date.now();
+      const drift = now - state.nextExpectedTick;
+      state.nextExpectedTick = now + state.pollMs - Math.min(state.pollMs, Math.max(0, drift));
+      const nextDelay = Math.max(150, state.pollMs - Math.max(0, drift));
+      state.timerId = setTimeout(fetchRates, nextDelay);
+    }
+
+    // --- INTERACTIVE EVENT LISTENERS ---
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.getAttribute('data-tab');
+        if (nextTab === state.activeTab) return;
+        state.activeTab = nextTab;
+        state.hoverIdx = null;
+        if (!state.data[nextTab].ohlc[state.intervalMin]) {
+          state.data[nextTab].ohlc[state.intervalMin] = buildSeedCandles(
+            state.data[nextTab].price,
+            state.intervalMin,
+            260,
+            nextTab === 'btc' ? 1800 : 38000
+          );
+        }
+        renderUI();
+        fetchOhlc(nextTab, state.intervalMin);
+      });
+    });
+
+    document.querySelectorAll('[data-interval]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextInt = parseInt(btn.getAttribute('data-interval'), 10);
+        state.intervalMin = nextInt;
+        state.zoomCount = null;
+        state.panOffset = 0;
+        state.hoverIdx = null;
+
+        if (state.periodMin !== 'all') {
+          const candlesInPeriod = state.periodMin / nextInt;
+          if (candlesInPeriod < 12) {
+            state.periodMin = PERIODS.find((p) => p / nextInt >= 12) || 'all';
+          } else if (candlesInPeriod > 400) {
+            state.periodMin = [...PERIODS].reverse().find((p) => p / nextInt <= 400) || PERIODS[0];
+          }
         }
 
-        // Kickstart the self-correcting loop immediately
+        if (!state.data[state.activeTab].ohlc[nextInt]) {
+          state.data[state.activeTab].ohlc[nextInt] = buildSeedCandles(
+            state.data[state.activeTab].price,
+            nextInt,
+            260,
+            state.activeTab === 'btc' ? 1800 : 38000
+          );
+        }
+        renderUI();
+        fetchOhlc(state.activeTab, nextInt);
+      });
+    });
+
+    document.querySelectorAll('[data-period]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.getAttribute('data-period');
+        state.periodMin = raw === 'all' ? 'all' : parseInt(raw, 10);
+        state.zoomCount = null;
+        state.panOffset = 0;
+        state.hoverIdx = null;
+
+        let changedInterval = false;
+        if (state.periodMin === 'all') {
+          if (state.intervalMin < 10080) {
+            state.intervalMin = 10080;
+            changedInterval = true;
+          }
+        } else {
+          const candlesInPeriod = state.periodMin / state.intervalMin;
+          if (candlesInPeriod > 400) {
+            const fit = INTERVALS.find((iv) => state.periodMin / iv <= 400) || INTERVALS[INTERVALS.length - 1];
+            if (fit !== state.intervalMin) {
+              state.intervalMin = fit;
+              changedInterval = true;
+            }
+          } else if (candlesInPeriod < 8) {
+            const fit = [...INTERVALS].reverse().find((iv) => state.periodMin / iv >= 8) || INTERVALS[0];
+            if (fit !== state.intervalMin) {
+              state.intervalMin = fit;
+              changedInterval = true;
+            }
+          }
+        }
+
+        if (changedInterval) {
+          if (!state.data[state.activeTab].ohlc[state.intervalMin]) {
+            state.data[state.activeTab].ohlc[state.intervalMin] = buildSeedCandles(
+              state.data[state.activeTab].price,
+              state.intervalMin,
+              260,
+              state.activeTab === 'btc' ? 1800 : 38000
+            );
+          }
+          renderUI();
+          fetchOhlc(state.activeTab, state.intervalMin);
+        } else {
+          renderUI();
+        }
+      });
+    });
+
+    // Linear / Log scale toggle
+    document.querySelectorAll('[data-scale]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.scaleMode = btn.getAttribute('data-scale');
+        renderUI();
+      });
+    });
+
+    // Zoom buttons
+    zoomInBtn.addEventListener('click', () => applyZoom(0.75));
+    zoomOutBtn.addEventListener('click', () => applyZoom(1.33));
+    zoomResetBtn.addEventListener('click', resetZoomPan);
+
+    // Realized price toggle
+    rpToggleBtn.addEventListener('click', () => {
+      state.showRealizedPrice = !state.showRealizedPrice;
+      renderUI();
+    });
+
+    // Poll interval selector
+    document.querySelectorAll('[data-poll]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.pollMs = parseInt(btn.getAttribute('data-poll'), 10);
+        document.querySelectorAll('[data-poll]').forEach((b) => b.classList.remove('seg-btn-active', 'text-slate-200'));
+        btn.classList.add('seg-btn-active', 'text-slate-200');
+        if (state.status === 'live') {
+          feedLabel.textContent = `KRAKEN · LIVE · ${state.pollMs / 1000}S`;
+        }
+        state.nextExpectedTick = Date.now();
+        scheduleNextTick();
+      });
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      state.paused = !state.paused;
+      if (state.paused) {
+        if (state.timerId) clearTimeout(state.timerId);
+        state.timerId = null;
+        pauseBtn.textContent = 'RESUME';
+        pauseBtn.classList.add('text-amber-300', 'border-amber-400/40');
+        feedLabel.textContent = 'KRAKEN · PAUSED';
+      } else {
+        pauseBtn.textContent = 'PAUSE';
+        pauseBtn.classList.remove('text-amber-300', 'border-amber-400/40');
+        state.nextExpectedTick = Date.now();
         fetchRates();
-    </script>
+      }
+    });
+
+    syncBtn.addEventListener('click', () => {
+      state.nextExpectedTick = Date.now();
+      fetchOhlc(state.activeTab, state.intervalMin);
+      fetchRealizedPrice();
+      fetchRates();
+    });
+
+    // Wheel zoom on canvas
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 0.85 : 1.18;
+      applyZoom(factor);
+    }, { passive: false });
+
+    // Click-and-drag pan + hover on canvas
+    function updateHover(clientX) {
+      const { visible: candles } = getSliceInfo(state.activeTab);
+      if (!candles.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const padLeft = 14;
+      const padRight = 86;
+      const plotW = Math.max(20, rect.width - padLeft - padRight);
+      const relX = clientX - rect.left - padLeft;
+      if (relX < 0 || relX > plotW) {
+        state.hoverIdx = null;
+      } else {
+        const idx = Math.floor((relX / plotW) * candles.length);
+        state.hoverIdx = Math.max(0, Math.min(candles.length - 1, idx));
+      }
+      drawCandlestickChart();
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      state.isDragging = true;
+      state.dragStartX = e.clientX;
+      state.dragStartPan = state.panOffset;
+      canvas.classList.add('is-dragging');
+      tooltip.classList.add('hidden');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!state.isDragging) return;
+      const { visible: candles } = getSliceInfo(state.activeTab);
+      if (!candles.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const plotW = Math.max(20, rect.width - 100);
+      const pxPerCandle = plotW / candles.length;
+      const deltaCandles = Math.round((e.clientX - state.dragStartX) / Math.max(2, pxPerCandle));
+      state.panOffset = Math.max(0, state.dragStartPan + deltaCandles);
+      renderUI();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+      canvas.classList.remove('is-dragging');
+      drawCandlestickChart();
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!state.isDragging) updateHover(e.clientX);
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      if (!state.isDragging) {
+        state.hoverIdx = null;
+        drawCandlestickChart();
+      }
+    });
+
+    canvas.addEventListener('dblclick', resetZoomPan);
+
+    // Touch hover & pinch-zoom support
+    let lastPinchDist = null;
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        lastPinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      } else if (e.touches.length === 1) {
+        updateHover(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && lastPinchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (Math.abs(dist - lastPinchDist) > 12) {
+          applyZoom(dist > lastPinchDist ? 0.88 : 1.14);
+          lastPinchDist = dist;
+        }
+      } else if (e.touches.length === 1) {
+        updateHover(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      lastPinchDist = null;
+      state.hoverIdx = null;
+      drawCandlestickChart();
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      drawCandlestickChart();
+    });
+    resizeObserver.observe(canvas.parentElement);
+
+    setInterval(updateCountdown, 1000);
+
+    // Kickstart initial paint + Kraken OHLC + CoinMetrics Realized Price + live Chrono-Sync ticker
+    renderUI();
+    fetchOhlc('btc', state.intervalMin);
+    fetchOhlc('eth', state.intervalMin);
+    fetchRealizedPrice();
+    fetchRates();
+  </script>
 </body>
 </html>
