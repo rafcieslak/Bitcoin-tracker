@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terminal v2.7</title>
+  <title>Terminal v2.12</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     :root {
@@ -63,6 +63,10 @@
     .candle-canvas.is-dragging {
       cursor: grabbing;
     }
+    .candle-canvas.is-yaxis-hover,
+    .candle-canvas.is-yaxis-dragging {
+      cursor: ns-resize;
+    }
     /* Custom subtle scrollbar for on-chain drawer */
     .drawer-scroll::-webkit-scrollbar {
       width: 5px;
@@ -87,11 +91,11 @@
   <!-- Top Header + Asset Tabs -->
   <header class="sticky top-0 z-30 bg-[#0a0a0c]/95 backdrop-blur border-b border-white/[0.06] px-3 sm:px-5 py-2">
     <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
-      <!-- Left: Brand ("Terminal v2.7") + Asset Switcher Tabs -->
+      <!-- Left: Brand ("Terminal v2.12") + Asset Switcher Tabs -->
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-2">
           <div id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 transition-colors duration-300 shadow-[0_0_8px_rgba(251,191,36,0.5)]"></div>
-          <span class="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-200">Terminal <span class="text-slate-500 font-normal">v2.7</span></span>
+          <span class="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-200">Terminal <span class="text-slate-500 font-normal">v2.12</span></span>
         </div>
 
         <span class="hidden sm:inline-block h-4 w-px bg-white/10"></span>
@@ -112,6 +116,8 @@
             <span id="tab-eth-ind" class="indicator"></span>
           </button>
         </div>
+
+
       </div>
 
       <!-- Right: Status, Poll & Pause Controls -->
@@ -189,11 +195,12 @@
       <!-- Row 2: Scale (LIN / LOG), Zoom Controls, On-Chain Menu Button, Active Chips & Live Candle Status -->
       <div class="flex flex-wrap items-center justify-between gap-2 py-2 text-[10px] font-mono-num">
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Vertical Axis Scale: LIN / LOG -->
+          <!-- Vertical Axis Scale: LIN / LOG / AUTO -->
           <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md p-0.5" role="group" aria-label="Vertical axis scale">
             <span class="px-1.5 text-slate-500 uppercase">Scale</span>
             <button type="button" data-scale="lin" class="seg-btn seg-btn-active px-2 py-1 rounded text-slate-200">LIN</button>
             <button type="button" data-scale="log" class="seg-btn px-2 py-1 rounded text-slate-400 hover:text-slate-200">LOG</button>
+            <button id="y-auto-btn" type="button" title="Auto-fit vertical price axis (or click/drag price axis)" class="seg-btn px-2 py-1 rounded border-l border-white/[0.06] ml-0.5 text-emerald-300 bg-emerald-500/15">AUTO</button>
           </div>
 
           <!-- Zoom Controls (wheel / pinch / drag also supported on canvas) -->
@@ -261,6 +268,7 @@
       </aside>
 
     </section>
+
   </main>
 
   <script>
@@ -516,7 +524,7 @@
       activeTab: 'btc',
       intervalMin: 60,         // default 1h candle
       periodMin: 10080,        // default 7D period
-      scaleMode: 'lin',        // 'lin' | 'log'
+      scaleMode: 'lin',        // 'lin' | 'log' 
       menuOpen: false,
       activeMetrics: {
         realizedPrice: true, // Default on startup: only Realized Price enabled
@@ -524,6 +532,14 @@
       metricFetchState: {},    // key: `${asset}:${metricId}` -> 'idle' | 'loading' | 'loaded' | 'error'
       zoomCount: null,
       panOffset: 0,
+      yAuto: true,
+      yScaleFactor: 1.0,       // <1 zooms in vertically, >1 zooms out vertically
+      isHoveringYAxis: false,
+      isDraggingYAxis: false,
+      yDragStartY: 0,
+      yDragStartScale: 1.0,
+      yDragMoved: false,
+      lastPricePaneBottom: 300,
       isDragging: false,
       dragStartX: 0,
       dragStartPan: 0,
@@ -613,6 +629,7 @@
     const activeHl = document.getElementById('active-hl');
     const activeVol = document.getElementById('active-vol');
 
+    const yAutoBtn = document.getElementById('y-auto-btn');
     const zoomOutBtn = document.getElementById('zoom-out-btn');
     const zoomInBtn = document.getElementById('zoom-in-btn');
     const zoomResetBtn = document.getElementById('zoom-reset-btn');
@@ -631,6 +648,7 @@
 
     const canvas = document.getElementById('candle-canvas');
     const tooltip = document.getElementById('candle-tooltip');
+
 
     // --- FORMATTING HELPERS ---
     function fmtPrice(val, decimals = 2) {
@@ -763,9 +781,23 @@
       renderUI();
     }
 
+    function applyYZoom(factor) {
+      state.yAuto = false;
+      state.yScaleFactor = Math.max(0.15, Math.min(6.0, state.yScaleFactor * factor));
+      renderUI();
+    }
+
+    function resetYAuto() {
+      state.yAuto = true;
+      state.yScaleFactor = 1.0;
+      renderUI();
+    }
+
     function resetZoomPan() {
       state.zoomCount = null;
       state.panOffset = 0;
+      state.yAuto = true;
+      state.yScaleFactor = 1.0;
       state.hoverIdx = null;
       renderUI();
     }
@@ -964,9 +996,15 @@
         btn.classList.toggle('text-slate-400', !active);
       });
 
-      const hasZoomOrPan = state.zoomCount !== null || state.panOffset > 0;
+      yAutoBtn.classList.toggle('bg-emerald-500/15', state.yAuto);
+      yAutoBtn.classList.toggle('text-emerald-300', state.yAuto);
+      yAutoBtn.classList.toggle('text-slate-400', !state.yAuto);
+      yAutoBtn.classList.toggle('hover:text-slate-200', !state.yAuto);
+
+      const hasZoomOrPan = state.zoomCount !== null || state.panOffset > 0 || !state.yAuto;
       zoomResetBtn.classList.toggle('text-amber-300', hasZoomOrPan);
       zoomResetBtn.classList.toggle('text-slate-500', !hasZoomOrPan);
+
     }
 
     function renderUI(priceChanged = {}) {
@@ -1048,7 +1086,7 @@
       }
 
       const actualSpanMin = candles.length * state.intervalMin;
-      const scaleTag = state.scaleMode.toUpperCase();
+      const scaleTag = state.scaleMode.toUpperCase() + (state.yAuto ? ' AUTO' : ` Y:${(1 / state.yScaleFactor).toFixed(1)}x`);
       const panTag = state.panOffset > 0 ? ` · -${state.panOffset}` : '';
       visibleMeta.textContent = `${candles.length} candles · ${fmtDuration(actualSpanMin)} · ${scaleTag}${panTag}`;
 
@@ -1058,6 +1096,7 @@
       const mainRatio = paneCount === 0 ? 1 : (paneCount === 1 ? 0.64 : (paneCount === 2 ? 0.50 : 0.40));
       const mainTotalH = Math.max(120, Math.floor((totalPlotH - paneCount * paneGap) * mainRatio));
       const priceH = Math.floor(mainTotalH * (paneCount === 0 ? 0.80 : 0.84));
+      state.lastPricePaneBottom = pad.top + priceH;
       const volGap = 6;
       const volTop = pad.top + priceH + volGap;
       const volH = Math.max(14, mainTotalH - priceH - volGap);
@@ -1103,6 +1142,8 @@
       const yTickVals = [];
       const yTicks = paneCount >= 2 ? 4 : 5;
 
+      const yFactor = state.yAuto ? 1.0 : state.yScaleFactor;
+
       if (isLog) {
         const safeMin = Math.max(1e-4, minP);
         const safeMax = Math.max(safeMin * 1.001, maxP);
@@ -1111,6 +1152,12 @@
         const logPad = Math.max(0.015, (logMax - logMin) * 0.08);
         logMin -= logPad;
         logMax += logPad;
+        if (!state.yAuto) {
+          const logMid = (logMin + logMax) / 2;
+          const logHalf = ((logMax - logMin) / 2) * yFactor;
+          logMin = logMid - logHalf;
+          logMax = logMid + logHalf;
+        }
 
         yPrice = (p) => {
           const lp = Math.log(Math.max(1e-4, p));
@@ -1124,6 +1171,12 @@
         const pPad = pSpan > 0 ? pSpan * 0.08 : Math.max(1, maxP * 0.001);
         minP -= pPad;
         maxP += pPad;
+        if (!state.yAuto) {
+          const pMid = (minP + maxP) / 2;
+          const pHalf = ((maxP - minP) / 2) * yFactor;
+          minP = Math.max(0.01, pMid - pHalf);
+          maxP = pMid + pHalf;
+        }
 
         yPrice = (p) => pad.top + priceH - ((p - minP) / (maxP - minP)) * priceH;
         for (let i = 0; i <= yTicks; i++) {
@@ -1156,6 +1209,18 @@
         ctx.fillText(fmtAxisTime(candles[i].time, state.intervalMin), x, pad.top + totalPlotH + 7);
       }
 
+      // Interactive right Y-axis zone highlight (hover / drag feedback)
+      if (state.isHoveringYAxis || state.isDraggingYAxis) {
+        ctx.fillStyle = state.isDraggingYAxis ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.035)';
+        ctx.fillRect(pad.left + plotW, pad.top, pad.right, priceH);
+        ctx.strokeStyle = state.isDraggingYAxis ? 'rgba(56, 189, 248, 0.35)' : 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left + plotW, pad.top);
+        ctx.lineTo(pad.left + plotW, pad.top + priceH);
+        ctx.stroke();
+      }
+
       // Price gridlines + right Y-axis labels
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.lineWidth = 1;
@@ -1179,18 +1244,27 @@
       ctx.lineTo(pad.left + plotW, volTop - volGap / 2);
       ctx.stroke();
 
-      // Draw Candles + Volume bars
+      // Draw Volume bars
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const x = xCenter(i);
+        const isUp = c.close >= c.open;
+        const vh = Math.max(1, (c.volume / maxV) * volH);
+        ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
+        ctx.fillRect(x - bodyW / 2, volTop + volH - vh, bodyW, vh);
+      }
+
+      // Draw Candles clipped strictly inside price pane (clean when Y-axis is zoomed in)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, priceH);
+      ctx.clip();
       for (let i = 0; i < candles.length; i++) {
         const c = candles[i];
         const x = xCenter(i);
         const isUp = c.close >= c.open;
         const isLast = isLiveVisible && i === candles.length - 1;
         const color = isUp ? '#10b981' : '#ef4444';
-
-        // Volume bar
-        const vh = Math.max(1, (c.volume / maxV) * volH);
-        ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
-        ctx.fillRect(x - bodyW / 2, volTop + volH - vh, bodyW, vh);
 
         // Wick
         const yHigh = yPrice(c.high);
@@ -1219,6 +1293,7 @@
           ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyHeight);
         }
       }
+      ctx.restore();
 
       // Draw Active Price-Axis Overlays (Realized Price, STH RP, LTH RP, True Market Mean)
       activeOverlays.forEach((m) => {
@@ -1892,7 +1967,16 @@
       });
     });
 
-    // Zoom buttons
+    // Vertical Axis AUTO toggle & Zoom buttons
+    yAutoBtn.addEventListener('click', () => {
+      if (state.yAuto) {
+        // Clicking AUTO while already auto toggles to manual at current scale so user can fine-tune
+        state.yAuto = false;
+        renderUI();
+      } else {
+        resetYAuto();
+      }
+    });
     zoomInBtn.addEventListener('click', () => applyZoom(0.75));
     zoomOutBtn.addEventListener('click', () => applyZoom(1.33));
     zoomResetBtn.addEventListener('click', resetZoomPan);
@@ -1962,23 +2046,38 @@
       fetchRates();
     });
 
-    // Wheel zoom on canvas
+    function isPointOnYAxis(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      return localX >= rect.width - 86 && localY >= 0 && localY <= state.lastPricePaneBottom + 12;
+    }
+
+    // Wheel zoom on canvas (vertical axis if over price axis, horizontal time axis otherwise)
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       const factor = e.deltaY < 0 ? 0.85 : 1.18;
-      applyZoom(factor);
+      if (isPointOnYAxis(e.clientX, e.clientY)) {
+        applyYZoom(factor);
+      } else {
+        applyZoom(factor);
+      }
     }, { passive: false });
 
-    // Click-and-drag pan + hover on canvas
-    function updateHover(clientX) {
+    // Click-and-drag pan + vertical axis drag/click + hover on canvas
+    function updateHover(clientX, clientY = null) {
       const { visible: candles } = getSliceInfo(state.activeTab);
       if (!candles.length) return;
       const rect = canvas.getBoundingClientRect();
+      const onY = clientY !== null && isPointOnYAxis(clientX, clientY);
+      state.isHoveringYAxis = onY;
+      canvas.classList.toggle('is-yaxis-hover', onY);
+
       const padLeft = 14;
       const padRight = 86;
       const plotW = Math.max(20, rect.width - padLeft - padRight);
       const relX = clientX - rect.left - padLeft;
-      if (relX < 0 || relX > plotW) {
+      if (onY || relX < 0 || relX > plotW) {
         state.hoverIdx = null;
       } else {
         const idx = Math.floor((relX / plotW) * candles.length);
@@ -1988,6 +2087,17 @@
     }
 
     canvas.addEventListener('mousedown', (e) => {
+      if (isPointOnYAxis(e.clientX, e.clientY)) {
+        state.isDraggingYAxis = true;
+        state.yDragStartY = e.clientY;
+        state.yDragStartScale = state.yAuto ? 1.0 : state.yScaleFactor;
+        state.yDragMoved = false;
+        state.hoverIdx = null;
+        canvas.classList.add('is-yaxis-dragging');
+        tooltip.classList.add('hidden');
+        drawCandlestickChart();
+        return;
+      }
       state.isDragging = true;
       state.dragStartX = e.clientX;
       state.dragStartPan = state.panOffset;
@@ -1996,6 +2106,18 @@
     });
 
     window.addEventListener('mousemove', (e) => {
+      if (state.isDraggingYAxis) {
+        const dy = e.clientY - state.yDragStartY;
+        if (Math.abs(dy) >= 4) {
+          state.yDragMoved = true;
+          state.yAuto = false;
+          // Dragging up zooms IN (smaller span), dragging down zooms OUT (wider span)
+          const factor = Math.exp(dy * 0.0085);
+          state.yScaleFactor = Math.max(0.15, Math.min(6.0, state.yDragStartScale * factor));
+          renderUI();
+        }
+        return;
+      }
       if (!state.isDragging) return;
       const { visible: candles } = getSliceInfo(state.activeTab);
       if (!candles.length) return;
@@ -2008,6 +2130,18 @@
     });
 
     window.addEventListener('mouseup', () => {
+      if (state.isDraggingYAxis) {
+        const wasClick = !state.yDragMoved;
+        state.isDraggingYAxis = false;
+        canvas.classList.remove('is-yaxis-dragging');
+        if (wasClick) {
+          // Clicking the vertical axis snaps it back to AUTO
+          resetYAuto();
+        } else {
+          drawCandlestickChart();
+        }
+        return;
+      }
       if (!state.isDragging) return;
       state.isDragging = false;
       canvas.classList.remove('is-dragging');
@@ -2015,50 +2149,145 @@
     });
 
     canvas.addEventListener('mousemove', (e) => {
-      if (!state.isDragging) updateHover(e.clientX);
+      if (!state.isDragging && !state.isDraggingYAxis) updateHover(e.clientX, e.clientY);
     });
 
     canvas.addEventListener('mouseleave', () => {
-      if (!state.isDragging) {
+      if (!state.isDragging && !state.isDraggingYAxis) {
         state.hoverIdx = null;
+        state.isHoveringYAxis = false;
+        canvas.classList.remove('is-yaxis-hover');
         drawCandlestickChart();
       }
     });
 
-    canvas.addEventListener('dblclick', resetZoomPan);
+    canvas.addEventListener('dblclick', (e) => {
+      if (isPointOnYAxis(e.clientX, e.clientY)) {
+        resetYAuto();
+      } else {
+        resetZoomPan();
+      }
+    });
 
-    // Touch hover & pinch-zoom support
+    // Touch support: Y-axis pinch-to-zoom, 1-finger Y-axis drag, Y-axis tap-for-AUTO, and chart hover/pinch
+    function isPointOnYAxisTouch(clientX, clientY, margin = 104) {
+      const rect = canvas.getBoundingClientRect();
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      return localX >= rect.width - margin && localY >= 0 && localY <= state.lastPricePaneBottom + 20;
+    }
+
     let lastPinchDist = null;
+    let touchPinchMode = null; // 'xaxis' | 'yaxis' | null
+    let yTouchActive = false;
+    let yTouchStartY = 0;
+    let yTouchStartScale = 1.0;
+    let yTouchMoved = false;
+    let hadMultiTouch = false;
+
     canvas.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) {
-        lastPinchDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
+        hadMultiTouch = true;
+        yTouchActive = false;
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        lastPinchDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+        if (isPointOnYAxisTouch(midX, midY, 118)) {
+          touchPinchMode = 'yaxis';
+          state.isDraggingYAxis = true;
+          state.hoverIdx = null;
+          tooltip.classList.add('hidden');
+          e.preventDefault();
+          drawCandlestickChart();
+        } else {
+          touchPinchMode = 'xaxis';
+        }
       } else if (e.touches.length === 1) {
-        updateHover(e.touches[0].clientX);
+        hadMultiTouch = false;
+        touchPinchMode = null;
+        const t = e.touches[0];
+        if (isPointOnYAxisTouch(t.clientX, t.clientY, 104)) {
+          yTouchActive = true;
+          yTouchStartY = t.clientY;
+          yTouchStartScale = state.yAuto ? 1.0 : state.yScaleFactor;
+          yTouchMoved = false;
+          state.isDraggingYAxis = true;
+          state.hoverIdx = null;
+          tooltip.classList.add('hidden');
+          e.preventDefault();
+          drawCandlestickChart();
+        } else {
+          yTouchActive = false;
+          updateHover(t.clientX, t.clientY);
+        }
       }
-    }, { passive: true });
+    }, { passive: false });
 
     canvas.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2 && lastPinchDist) {
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        if (Math.abs(dist - lastPinchDist) > 12) {
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        if (touchPinchMode === 'yaxis') {
+          e.preventDefault();
+          if (dist > 8 && lastPinchDist > 8) {
+            // Pinching apart zooms IN vertically (tighter range); pinching together zooms OUT (wider range)
+            const ratio = lastPinchDist / dist;
+            applyYZoom(ratio);
+            lastPinchDist = dist;
+          }
+        } else if (Math.abs(dist - lastPinchDist) > 12) {
           applyZoom(dist > lastPinchDist ? 0.88 : 1.14);
           lastPinchDist = dist;
         }
       } else if (e.touches.length === 1) {
-        updateHover(e.touches[0].clientX);
+        const t = e.touches[0];
+        if (yTouchActive) {
+          e.preventDefault();
+          const dy = t.clientY - yTouchStartY;
+          if (Math.abs(dy) >= 6) {
+            yTouchMoved = true;
+            state.yAuto = false;
+            const factor = Math.exp(dy * 0.0085);
+            state.yScaleFactor = Math.max(0.15, Math.min(6.0, yTouchStartScale * factor));
+            renderUI();
+          }
+        } else if (!hadMultiTouch) {
+          updateHover(t.clientX, t.clientY);
+        }
       }
-    }, { passive: true });
+    }, { passive: false });
 
-    canvas.addEventListener('touchend', () => {
-      lastPinchDist = null;
-      state.hoverIdx = null;
-      drawCandlestickChart();
+    canvas.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        lastPinchDist = null;
+        if (touchPinchMode === 'yaxis') {
+          touchPinchMode = null;
+          state.isDraggingYAxis = false;
+          drawCandlestickChart();
+        } else {
+          touchPinchMode = null;
+        }
+      }
+      if (e.touches.length === 0) {
+        if (yTouchActive) {
+          const wasTap = !yTouchMoved && !hadMultiTouch;
+          yTouchActive = false;
+          state.isDraggingYAxis = false;
+          if (wasTap) {
+            // Tapping the Y-axis on mobile snaps vertical scale back to AUTO
+            resetYAuto();
+          } else {
+            drawCandlestickChart();
+          }
+        } else {
+          state.hoverIdx = null;
+          drawCandlestickChart();
+        }
+        hadMultiTouch = false;
+      }
     });
 
     const resizeObserver = new ResizeObserver(() => {
