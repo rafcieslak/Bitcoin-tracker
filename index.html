@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terminal v2.4</title>
+  <title>Terminal v2.7</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     :root {
@@ -63,6 +63,23 @@
     .candle-canvas.is-dragging {
       cursor: grabbing;
     }
+    /* Custom subtle scrollbar for on-chain drawer */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+    }
+    .toggle-track {
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .toggle-thumb {
+      transition: transform 150ms ease, background-color 150ms ease;
+    }
   </style>
 </head>
 <body class="bg-[#080808] text-slate-300 min-h-screen lg:h-screen lg:overflow-hidden flex flex-col antialiased selection:bg-emerald-500/30">
@@ -70,11 +87,11 @@
   <!-- Top Header + Asset Tabs -->
   <header class="sticky top-0 z-30 bg-[#0a0a0c]/95 backdrop-blur border-b border-white/[0.06] px-3 sm:px-5 py-2">
     <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
-      <!-- Left: Brand ("Terminal v2.4") + Asset Switcher Tabs -->
+      <!-- Left: Brand ("Terminal v2.7") + Asset Switcher Tabs -->
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-2">
           <div id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 transition-colors duration-300 shadow-[0_0_8px_rgba(251,191,36,0.5)]"></div>
-          <span class="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-200">Terminal <span class="text-slate-500 font-normal">v2.4</span></span>
+          <span class="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-200">Terminal <span class="text-slate-500 font-normal">v2.7</span></span>
         </div>
 
         <span class="hidden sm:inline-block h-4 w-px bg-white/10"></span>
@@ -118,9 +135,9 @@
     </div>
   </header>
 
-  <!-- Main Single-Tab Candlestick Workspace -->
+  <!-- Main Single-Tab Candlestick + On-Chain Workspace -->
   <main class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto p-2.5 sm:p-3.5 flex flex-col">
-    <section class="panel-card rounded-xl p-2.5 sm:p-3.5 flex-1 min-h-[460px] lg:min-h-0 flex flex-col shadow-2xl">
+    <section class="panel-card rounded-xl p-2.5 sm:p-3.5 flex-1 min-h-[520px] lg:min-h-0 flex flex-col shadow-2xl relative">
 
       <!-- Row 1: Active Asset Price + Candle Duration & Period Selectors -->
       <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-white/[0.06]">
@@ -146,9 +163,9 @@
             <button type="button" data-interval="1" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1m</button>
             <button type="button" data-interval="5" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">5m</button>
             <button type="button" data-interval="15" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">15m</button>
-            <button type="button" data-interval="60" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1h</button>
+            <button type="button" data-interval="60" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">1h</button>
             <button type="button" data-interval="240" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">4h</button>
-            <button type="button" data-interval="1440" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">1D</button>
+            <button type="button" data-interval="1440" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1D</button>
             <button type="button" data-interval="10080" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1W</button>
           </div>
 
@@ -157,17 +174,19 @@
             <button type="button" data-period="60" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1H</button>
             <button type="button" data-period="240" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">4H</button>
             <button type="button" data-period="1440" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1D</button>
-            <button type="button" data-period="10080" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">7D</button>
+            <button type="button" data-period="10080" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">7D</button>
             <button type="button" data-period="43200" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">30D</button>
-            <button type="button" data-period="129600" class="seg-btn seg-btn-active px-1.5 py-1 rounded text-slate-200">90D</button>
+            <button type="button" data-period="129600" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">90D</button>
             <button type="button" data-period="525600" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">1Y</button>
             <button type="button" data-period="1576800" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">3Y</button>
+            <button type="button" data-period="2628000" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">5Y</button>
+            <button type="button" data-period="5256000" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">10Y</button>
             <button type="button" data-period="all" class="seg-btn px-1.5 py-1 rounded text-slate-400 hover:text-slate-200">ALL</button>
           </div>
         </div>
       </div>
 
-      <!-- Row 2: Scale (LIN / LOG), Zoom Controls, Realized Price Toggle & Live Candle Status -->
+      <!-- Row 2: Scale (LIN / LOG), Zoom Controls, On-Chain Menu Button, Active Chips & Live Candle Status -->
       <div class="flex flex-wrap items-center justify-between gap-2 py-2 text-[10px] font-mono-num">
         <div class="flex flex-wrap items-center gap-2">
           <!-- Vertical Axis Scale: LIN / LOG -->
@@ -185,12 +204,18 @@
             <button id="zoom-reset-btn" type="button" title="Reset zoom & pan" class="seg-btn px-2 py-1 rounded text-slate-400 hover:bg-white/10 hover:text-slate-200 border-l border-white/[0.06] ml-0.5">RESET</button>
           </div>
 
-          <!-- On-Chain: Realized Price Toggle Only -->
-          <button id="rp-toggle-btn" type="button" class="chip-btn px-2.5 py-1 rounded-md border bg-white/[0.09] border-white/20 text-slate-100 flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-            <span>Realized Price</span>
-            <span id="rp-chip-val" class="text-cyan-300/90">--</span>
+          <!-- Separate On-Chain Metrics Menu Trigger -->
+          <button id="onchain-menu-btn" type="button" aria-expanded="false" aria-controls="onchain-drawer" class="chip-btn px-2.5 py-1 rounded-md border bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/35 text-cyan-200 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 17l6-6 4 4 8-8"></path>
+              <path d="M17 7h4v4"></path>
+            </svg>
+            <span class="uppercase tracking-wider font-semibold">On-Chain</span>
+            <span id="onchain-active-count" class="px-1.5 py-0.2 rounded bg-cyan-400/20 text-cyan-300 font-semibold">1</span>
           </button>
+
+          <!-- Compact Active Metric Pills (click to toggle off quickly) -->
+          <div id="active-metric-chips" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
 
         <div class="flex items-center gap-2.5 text-slate-400">
@@ -201,11 +226,39 @@
         </div>
       </div>
 
-      <!-- Main Candlestick + Volume Canvas -->
-      <div class="relative flex-1 min-h-[290px] lg:min-h-0 bg-[#09090b] border border-white/[0.05] rounded-lg overflow-hidden">
+      <!-- Main Synchronized Candlestick + On-Chain Multi-Pane Canvas -->
+      <div id="chart-container" class="relative flex-1 min-h-[340px] lg:min-h-0 bg-[#09090b] border border-white/[0.05] rounded-lg overflow-hidden">
         <canvas id="candle-canvas" class="candle-canvas"></canvas>
-        <div id="candle-tooltip" class="hidden pointer-events-none absolute z-20 bg-[#121216]/95 border border-white/10 rounded-md px-2.5 py-1.5 text-[10px] font-mono-num shadow-xl backdrop-blur-sm min-w-[140px]"></div>
+        <div id="candle-tooltip" class="hidden pointer-events-none absolute z-20 bg-[#121216]/95 border border-white/10 rounded-md px-2.5 py-1.5 text-[10px] font-mono-num shadow-xl backdrop-blur-sm min-w-[165px]"></div>
       </div>
+
+      <!-- Separate On-Chain Metrics Menu (Slide-over Drawer) -->
+      <div id="onchain-backdrop" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px]"></div>
+      <aside id="onchain-drawer" aria-label="On-chain metrics menu" class="hidden fixed top-0 right-0 z-50 h-full w-full max-w-[380px] bg-[#0e0e11] border-l border-white/10 shadow-2xl flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-100">On-Chain Metrics</h2>
+            <p class="text-[10px] text-slate-500 mt-0.5">Aligned to the common price time axis · Free live APIs</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="onchain-clear-btn" type="button" class="px-2 py-1 rounded text-[10px] font-mono-num bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-slate-400 hover:text-slate-200 transition-colors">
+              CLEAR ALL
+            </button>
+            <button id="onchain-close-btn" type="button" aria-label="Close on-chain menu" class="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="onchain-menu-body" class="flex-1 overflow-y-auto drawer-scroll p-3.5 space-y-4"></div>
+
+        <div class="px-4 py-2.5 border-t border-white/[0.07] bg-[#0a0a0d] text-[10px] font-mono-num text-slate-500 flex items-center justify-between">
+          <span>Sources: CoinMetrics · BGeometrics · DefiLlama · Mempool</span>
+          <span id="onchain-api-status" class="text-emerald-400/90">READY</span>
+        </div>
+      </aside>
 
     </section>
   </main>
@@ -217,6 +270,7 @@
         symbol: 'BTC',
         krakenPair: 'XBTUSD',
         krakenKey: 'XXBTZUSD',
+        llamaChain: 'Bitcoin',
         color: '#f7931a',
         glow: 'rgba(247,147,26,0.6)',
         decimals: 2,
@@ -225,6 +279,7 @@
         symbol: 'ETH',
         krakenPair: 'ETHUSD',
         krakenKey: 'XETHZUSD',
+        llamaChain: 'Ethereum',
         color: '#627eea',
         glow: 'rgba(98,126,234,0.6)',
         decimals: 2,
@@ -232,10 +287,196 @@
     };
 
     const INTERVALS = [1, 5, 15, 60, 240, 1440, 10080];
-    const PERIODS = [60, 240, 1440, 10080, 43200, 129600, 525600, 1576800];
+    const PERIODS = [60, 240, 1440, 10080, 43200, 129600, 525600, 1576800, 2628000, 5256000];
     const MIN_VISIBLE_CANDLES = 10;
 
-    // Grounded seed candles anchored to live Kraken snapshot so chart renders immediately
+    // --- ON-CHAIN METRICS CATALOG (All Free, Keyless, CORS-Enabled Time Series) ---
+    const ONCHAIN_METRICS = [
+      // Group 1: Price-Axis Overlays (plotted directly on the main candlestick Y-axis)
+      {
+        id: 'realizedPrice',
+        label: 'Realized Price',
+        shortLabel: 'RP',
+        group: 'overlay',
+        source: 'CoinMetrics',
+        assets: ['btc', 'eth'],
+        color: '#22d3ee',
+        dash: [6, 3],
+        desc: 'Aggregate on-chain cost basis of all circulating coins (Price / MVRV).',
+        format: (v) => fmtPrice(v, v >= 1000 ? 0 : 2),
+      },
+      {
+        id: 'sthRealizedPrice',
+        label: 'STH Realized Price',
+        shortLabel: 'STH RP',
+        group: 'overlay',
+        source: 'BGeometrics',
+        bgEndpoint: 'sth-realized-price',
+        bgKey: 'sthRealizedPrice',
+        assets: ['btc'],
+        color: '#fbbf24',
+        dash: [4, 3],
+        desc: 'Average cost basis of Short-Term Holders (coins held < 155 days).',
+        format: (v) => fmtPrice(v, 0),
+      },
+      {
+        id: 'lthRealizedPrice',
+        label: 'LTH Realized Price',
+        shortLabel: 'LTH RP',
+        group: 'overlay',
+        source: 'BGeometrics',
+        bgEndpoint: 'lth-realized-price',
+        bgKey: 'lthRealizedPrice',
+        assets: ['btc'],
+        color: '#a78bfa',
+        dash: [4, 3],
+        desc: 'Average cost basis of Long-Term Holders (coins held ≥ 155 days).',
+        format: (v) => fmtPrice(v, 0),
+      },
+      {
+        id: 'trueMarketMean',
+        label: 'True Market Mean',
+        shortLabel: 'TMM',
+        group: 'overlay',
+        source: 'BGeometrics',
+        bgEndpoint: 'true-market-mean',
+        bgKey: 'trueMarketMean',
+        assets: ['btc'],
+        color: '#f472b6',
+        dash: [2, 3],
+        desc: 'Active investor cost basis filtering out dormant & lost supply.',
+        format: (v) => fmtPrice(v, 0),
+      },
+
+      // Group 2: Synchronized Common-Time-Axis Sub-Panes
+      {
+        id: 'mvrvZScore',
+        label: 'MVRV Z-Score',
+        shortLabel: 'MVRV-Z',
+        group: 'pane',
+        plotType: 'line',
+        source: 'CoinMetrics',
+        assets: ['btc', 'eth'],
+        color: '#38bdf8',
+        refLines: [{ val: 0, label: '0', color: 'rgba(16,185,129,0.45)' }, { val: 7, label: '7', color: 'rgba(239,68,68,0.45)' }],
+        desc: 'Standardized deviation between Market Cap and Realized Cap.',
+        format: (v) => Number.isFinite(v) ? v.toFixed(2) : '--',
+      },
+      {
+        id: 'nupl',
+        label: 'NUPL',
+        shortLabel: 'NUPL',
+        group: 'pane',
+        plotType: 'areaZero',
+        source: 'CoinMetrics',
+        assets: ['btc', 'eth'],
+        color: '#34d399',
+        negColor: '#f87171',
+        refLines: [{ val: 0, label: '0.0', color: 'rgba(148,163,184,0.45)' }, { val: 0.75, label: '0.75', color: 'rgba(239,68,68,0.35)' }],
+        desc: 'Net Unrealized Profit/Loss across the network (1 − 1/MVRV).',
+        format: (v) => Number.isFinite(v) ? v.toFixed(3) : '--',
+      },
+      {
+        id: 'sopr',
+        label: 'SOPR',
+        shortLabel: 'SOPR',
+        group: 'pane',
+        plotType: 'line',
+        source: 'BGeometrics',
+        bgEndpoint: 'sopr',
+        bgKey: 'sopr',
+        assets: ['btc'],
+        color: '#fb923c',
+        refLines: [{ val: 1.0, label: '1.0', color: 'rgba(148,163,184,0.5)' }],
+        desc: 'Spent Output Profit Ratio (>1 realized profit, <1 capitulation).',
+        format: (v) => Number.isFinite(v) ? v.toFixed(4) : '--',
+      },
+      {
+        id: 'puellMultiple',
+        label: 'Puell Multiple',
+        shortLabel: 'Puell',
+        group: 'pane',
+        plotType: 'line',
+        source: 'CoinMetrics',
+        assets: ['btc', 'eth'],
+        color: '#c084fc',
+        refLines: [{ val: 0.5, label: '0.5', color: 'rgba(16,185,129,0.45)' }, { val: 4.0, label: '4.0', color: 'rgba(239,68,68,0.4)' }],
+        desc: 'Daily coin issuance (USD) divided by its 365-day moving average.',
+        format: (v) => Number.isFinite(v) ? v.toFixed(2) : '--',
+      },
+      {
+        id: 'reserveRisk',
+        label: 'Reserve Risk',
+        shortLabel: 'ResRisk',
+        group: 'pane',
+        plotType: 'line',
+        source: 'BGeometrics',
+        bgEndpoint: 'reserve-risk',
+        bgKey: 'reserveRisk',
+        assets: ['btc'],
+        color: '#facc15',
+        refLines: [],
+        desc: 'Risk/reward ratio of long-term holder confidence relative to price.',
+        format: (v) => Number.isFinite(v) ? v.toFixed(5) : '--',
+      },
+      {
+        id: 'exNetFlow',
+        label: 'Exchange Net Flow',
+        shortLabel: 'ExFlow',
+        group: 'pane',
+        plotType: 'barZero',
+        source: 'CoinMetrics',
+        assets: ['btc', 'eth'],
+        color: '#10b981',
+        negColor: '#ef4444',
+        refLines: [{ val: 0, label: '$0', color: 'rgba(148,163,184,0.4)' }],
+        desc: 'Daily net USD flow into (+) or out of (−) centralized exchanges.',
+        format: (v) => fmtCompactUsd(v, true),
+      },
+      {
+        id: 'exSupplyPct',
+        label: 'Exchange Supply %',
+        shortLabel: 'ExSply%',
+        group: 'pane',
+        plotType: 'line',
+        source: 'CoinMetrics',
+        assets: ['btc', 'eth'],
+        color: '#2dd4bf',
+        refLines: [],
+        desc: 'Percentage of circulating supply currently held on exchanges.',
+        format: (v) => Number.isFinite(v) ? v.toFixed(2) + '%' : '--',
+      },
+      {
+        id: 'defiTvl',
+        label: 'Chain DeFi TVL',
+        shortLabel: 'TVL',
+        group: 'pane',
+        plotType: 'line',
+        source: 'DefiLlama',
+        assets: ['btc', 'eth'],
+        color: '#818cf8',
+        refLines: [],
+        desc: 'Total Value Locked in DeFi protocols on the chain (USD).',
+        format: (v) => fmtCompactUsd(v, false),
+      },
+      {
+        id: 'hashRate',
+        label: 'Network Hash Rate',
+        shortLabel: 'HashRate',
+        group: 'pane',
+        plotType: 'line',
+        source: 'Mempool',
+        assets: ['btc'],
+        color: '#94a3b8',
+        refLines: [],
+        desc: 'Estimated Bitcoin mining hash rate in Exahashes per second (EH/s).',
+        format: (v) => Number.isFinite(v) ? v.toFixed(1) + ' EH/s' : '--',
+      }
+    ];
+
+    const METRIC_MAP = Object.fromEntries(ONCHAIN_METRICS.map((m) => [m.id, m]));
+
+    // --- SEED GENERATORS (Grounded in verified live API snapshots from 2026-12-17/18) ---
     function buildSeedCandles(basePrice, intervalMin, count, volBase) {
       const nowSec = Math.floor(Date.now() / 1000);
       const stepSec = intervalMin * 60;
@@ -261,25 +502,28 @@
       return candles;
     }
 
-    // Verified CoinMetrics Realized Price snapshot seed (2026-12-17) until live fetch resolves
-    function buildSeedRealizedPrice(realizedPrice) {
+    function buildSeedMetricSeries(latestVal, driftPerDay = 0.0004, days = 180) {
       const nowDay = Math.floor(Date.now() / 86400000) * 86400;
       const pts = [];
-      for (let i = 180; i >= 0; i--) {
-        const drift = 1 - i * 0.0005;
-        pts.push({ time: nowDay - i * 86400, realizedPrice: +(realizedPrice * drift).toFixed(2) });
+      for (let i = days; i >= 0; i--) {
+        const wave = 1 - i * driftPerDay + Math.sin(i * 0.14) * Math.abs(driftPerDay) * 8;
+        pts.push({ time: nowDay - i * 86400, value: latestVal * wave });
       }
       return pts;
     }
 
     const state = {
       activeTab: 'btc',
-      intervalMin: 1440,
-      periodMin: 129600,       // default 90D
+      intervalMin: 60,         // default 1h candle
+      periodMin: 10080,        // default 7D period
       scaleMode: 'lin',        // 'lin' | 'log'
-      showRealizedPrice: true,
-      zoomCount: null,         // null = match periodMin; integer = custom zoomed candle count
-      panOffset: 0,            // candles shifted back from latest (0 = anchored to live candle)
+      menuOpen: false,
+      activeMetrics: {
+        realizedPrice: true, // Default on startup: only Realized Price enabled
+      },
+      metricFetchState: {},    // key: `${asset}:${metricId}` -> 'idle' | 'loading' | 'loaded' | 'error'
+      zoomCount: null,
+      panOffset: 0,
       isDragging: false,
       dragStartX: 0,
       dragStartPan: 0,
@@ -301,7 +545,21 @@
           low24: 45671.10,
           vol24: 207.38,
           ohlc: {},
-          realizedSeries: buildSeedRealizedPrice(49794.06),
+          metrics: {
+            realizedPrice: buildSeedMetricSeries(49794.06, 0.0004),
+            sthRealizedPrice: buildSeedMetricSeries(71230.83, 0.0002),
+            lthRealizedPrice: buildSeedMetricSeries(48002.21, 0.0003),
+            trueMarketMean: buildSeedMetricSeries(72324.06, 0.0003),
+            mvrvZScore: buildSeedMetricSeries(-0.22, 0.001),
+            nupl: buildSeedMetricSeries(-0.110, 0.001),
+            sopr: buildSeedMetricSeries(0.9862, 0.0001),
+            puellMultiple: buildSeedMetricSeries(0.85, 0.0008),
+            reserveRisk: buildSeedMetricSeries(0.000336, 0.0005),
+            exNetFlow: buildSeedMetricSeries(-32022521, 0.002),
+            exSupplyPct: buildSeedMetricSeries(12.18, -0.0001),
+            defiTvl: buildSeedMetricSeries(5100000000, 0.0005),
+            hashRate: buildSeedMetricSeries(850.2, 0.0006),
+          },
         },
         eth: {
           price: 1541.15,
@@ -311,13 +569,21 @@
           low24: 1513.32,
           vol24: 4592.15,
           ohlc: {},
-          realizedSeries: buildSeedRealizedPrice(1864.99),
+          metrics: {
+            realizedPrice: buildSeedMetricSeries(1864.99, 0.0004),
+            mvrvZScore: buildSeedMetricSeries(-0.42, 0.001),
+            nupl: buildSeedMetricSeries(-0.294, 0.001),
+            puellMultiple: buildSeedMetricSeries(0.72, 0.0008),
+            exNetFlow: buildSeedMetricSeries(23067020, 0.002),
+            exSupplyPct: buildSeedMetricSeries(13.04, -0.0001),
+            defiTvl: buildSeedMetricSeries(33042681306, 0.0005),
+          },
         }
       }
     };
 
-    state.data.btc.ohlc[1440] = buildSeedCandles(46214.00, 1440, 260, 1800);
-    state.data.eth.ohlc[1440] = buildSeedCandles(1541.15, 1440, 260, 38000);
+    state.data.btc.ohlc[60] = buildSeedCandles(46214.00, 60, 260, 120);
+    state.data.eth.ohlc[60] = buildSeedCandles(1541.15, 60, 260, 2400);
 
     // --- DOM REFERENCES ---
     const statusDot = document.getElementById('status-dot');
@@ -350,10 +616,18 @@
     const zoomOutBtn = document.getElementById('zoom-out-btn');
     const zoomInBtn = document.getElementById('zoom-in-btn');
     const zoomResetBtn = document.getElementById('zoom-reset-btn');
-    const rpToggleBtn = document.getElementById('rp-toggle-btn');
-    const rpChipVal = document.getElementById('rp-chip-val');
+    const onchainMenuBtn = document.getElementById('onchain-menu-btn');
+    const onchainActiveCount = document.getElementById('onchain-active-count');
+    const activeMetricChips = document.getElementById('active-metric-chips');
     const visibleMeta = document.getElementById('visible-meta');
     const candleCountdown = document.getElementById('candle-countdown');
+
+    const onchainBackdrop = document.getElementById('onchain-backdrop');
+    const onchainDrawer = document.getElementById('onchain-drawer');
+    const onchainCloseBtn = document.getElementById('onchain-close-btn');
+    const onchainClearBtn = document.getElementById('onchain-clear-btn');
+    const onchainMenuBody = document.getElementById('onchain-menu-body');
+    const onchainApiStatus = document.getElementById('onchain-api-status');
 
     const canvas = document.getElementById('candle-canvas');
     const tooltip = document.getElementById('candle-tooltip');
@@ -365,6 +639,16 @@
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
       });
+    }
+
+    function fmtCompactUsd(val, showSign = false) {
+      if (!Number.isFinite(val)) return '--';
+      const sign = val < 0 ? '-' : (showSign && val > 0 ? '+' : '');
+      const abs = Math.abs(val);
+      if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+      if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(1)}M`;
+      if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(0)}K`;
+      return `${sign}$${abs.toFixed(0)}`;
     }
 
     function fmtQty(val, decimals = 1) {
@@ -409,11 +693,12 @@
       el.classList.add('flash-active');
     }
 
-    // Binary search daily realized price series for a candle timestamp
-    function lookupRealizedAt(series, tsSec) {
+    // Binary search daily on-chain time series for a candle timestamp (aligned on common time axis)
+    function lookupSeriesAt(series, tsSec) {
       if (!series || !series.length) return null;
-      if (tsSec <= series[0].time) return series[0].realizedPrice;
-      if (tsSec >= series[series.length - 1].time) return series[series.length - 1].realizedPrice;
+      if (tsSec < series[0].time - 86400 * 7) return null;
+      if (tsSec <= series[0].time) return series[0].value;
+      if (tsSec >= series[series.length - 1].time) return series[series.length - 1].value;
       let lo = 0;
       let hi = series.length - 1;
       while (lo <= hi) {
@@ -421,7 +706,15 @@
         if (series[mid].time <= tsSec) lo = mid + 1;
         else hi = mid - 1;
       }
-      return series[Math.max(0, hi)].realizedPrice;
+      return series[Math.max(0, hi)].value;
+    }
+
+    function getActiveMetricsForAsset(assetKey, group = null) {
+      return ONCHAIN_METRICS.filter((m) =>
+        state.activeMetrics[m.id] &&
+        m.assets.includes(assetKey) &&
+        (group === null || m.group === group)
+      );
     }
 
     // --- VISIBLE WINDOW WITH ZOOM & PAN ---
@@ -504,6 +797,125 @@
       }
     }
 
+    // --- ON-CHAIN MENU DRAWER LOGIC ---
+    function setMenuOpen(open) {
+      state.menuOpen = open;
+      onchainMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      onchainBackdrop.classList.toggle('hidden', !open);
+      onchainDrawer.classList.toggle('hidden', !open);
+      if (open) renderOnChainMenu();
+    }
+
+    function toggleMetric(metricId) {
+      const m = METRIC_MAP[metricId];
+      if (!m || !m.assets.includes(state.activeTab)) return;
+      state.activeMetrics[metricId] = !state.activeMetrics[metricId];
+      if (state.activeMetrics[metricId]) {
+        ensureMetricLoaded(state.activeTab, metricId);
+      }
+      renderOnChainMenu();
+      renderUI();
+    }
+
+    function renderActiveChips() {
+      const key = state.activeTab;
+      const activeList = getActiveMetricsForAsset(key);
+      onchainActiveCount.textContent = String(activeList.length);
+
+      activeMetricChips.innerHTML = activeList.map((m) => {
+        const series = state.data[key].metrics[m.id] || [];
+        const latest = series.length ? series[series.length - 1].value : null;
+        const loadKey = `${key}:${m.id}`;
+        const isLoading = state.metricFetchState[loadKey] === 'loading';
+        const valText = isLoading ? 'loading…' : (latest !== null ? m.format(latest) : '--');
+        return `
+          <button type="button" data-quick-remove="${m.id}" title="Click to toggle off ${m.label}" class="chip-btn px-2 py-1 rounded-md border bg-white/[0.06] hover:bg-white/[0.11] border-white/15 text-slate-200 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background-color:${m.color}"></span>
+            <span>${m.shortLabel}</span>
+            <span class="text-slate-400">${valText}</span>
+            <span class="text-slate-500 hover:text-white ml-0.5">×</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderOnChainMenu() {
+      const key = state.activeTab;
+      const groups = [
+        {
+          id: 'overlay',
+          title: 'Price-Axis Overlays',
+          subtitle: 'Plotted directly on the candlestick price scale',
+        },
+        {
+          id: 'pane',
+          title: 'Synchronized Sub-Panes',
+          subtitle: 'Plotted below price on the exact same time axis',
+        }
+      ];
+
+      onchainMenuBody.innerHTML = groups.map((g) => {
+        const items = ONCHAIN_METRICS.filter((m) => m.group === g.id);
+        const rowsHtml = items.map((m) => {
+          const supported = m.assets.includes(key);
+          const isOn = supported && !!state.activeMetrics[m.id];
+          const series = state.data[key].metrics[m.id] || [];
+          const latest = supported && series.length ? series[series.length - 1].value : null;
+          const loadState = state.metricFetchState[`${key}:${m.id}`];
+
+          let statusBadge = '';
+          if (!supported) {
+            statusBadge = `<span class="px-1.5 py-0.5 rounded bg-white/[0.04] text-slate-500 text-[9px]">BTC ONLY</span>`;
+          } else if (loadState === 'loading') {
+            statusBadge = `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[9px]">FETCHING</span>`;
+          } else if (loadState === 'error') {
+            statusBadge = `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[9px]">SNAPSHOT</span>`;
+          } else if (latest !== null) {
+            statusBadge = `<span class="font-mono-num text-[11px] text-slate-200">${m.format(latest)}</span>`;
+          }
+
+          return `
+            <div class="rounded-lg border ${isOn ? 'bg-white/[0.06] border-white/20' : 'bg-white/[0.02] border-white/[0.06]'} p-2.5 transition-colors ${!supported ? 'opacity-45' : ''}">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color:${m.color}"></span>
+                    <span class="text-xs font-medium text-slate-100">${m.label}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white/[0.05] text-[9px] font-mono-num text-slate-400">${m.source}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1 leading-snug">${m.desc}</p>
+                </div>
+                <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked="${isOn ? 'true' : 'false'}"
+                    data-metric-toggle="${m.id}"
+                    ${!supported ? 'disabled' : ''}
+                    class="toggle-track relative inline-flex h-5 w-9 items-center rounded-full border ${isOn ? 'bg-cyan-500/35 border-cyan-400/60' : 'bg-white/[0.06] border-white/15'} ${supported ? 'cursor-pointer' : 'cursor-not-allowed'}"
+                  >
+                    <span class="sr-only">Toggle ${m.label}</span>
+                    <span class="toggle-thumb inline-block h-3.5 w-3.5 rounded-full ${isOn ? 'translate-x-4 bg-cyan-300' : 'translate-x-0.5 bg-slate-400'}"></span>
+                  </button>
+                  <div>${statusBadge}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div>
+            <div class="mb-2">
+              <div class="text-[10px] font-mono-num uppercase tracking-[0.16em] text-slate-300 font-semibold">${g.title}</div>
+              <div class="text-[10px] text-slate-500">${g.subtitle}</div>
+            </div>
+            <div class="space-y-2">${rowsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
     // --- UI RENDERING ---
     function updateCountdown() {
       const stepSec = state.intervalMin * 60;
@@ -552,14 +964,6 @@
         btn.classList.toggle('text-slate-400', !active);
       });
 
-      const rpActive = state.showRealizedPrice;
-      rpToggleBtn.classList.toggle('bg-white/[0.09]', rpActive);
-      rpToggleBtn.classList.toggle('border-white/20', rpActive);
-      rpToggleBtn.classList.toggle('text-slate-100', rpActive);
-      rpToggleBtn.classList.toggle('bg-white/[0.02]', !rpActive);
-      rpToggleBtn.classList.toggle('border-white/[0.06]', !rpActive);
-      rpToggleBtn.classList.toggle('text-slate-500', !rpActive);
-
       const hasZoomOrPan = state.zoomCount !== null || state.panOffset > 0;
       zoomResetBtn.classList.toggle('text-amber-300', hasZoomOrPan);
       zoomResetBtn.classList.toggle('text-slate-500', !hasZoomOrPan);
@@ -598,20 +1002,20 @@
       activeHl.textContent = `${fmtPrice(d.high24, 0)} / ${fmtPrice(d.low24, 0)}`;
       activeVol.textContent = `${fmtQty(d.vol24, 1)} ${cfg.symbol}`;
 
-      const latestRp = d.realizedSeries.length ? d.realizedSeries[d.realizedSeries.length - 1].realizedPrice : null;
-      rpChipVal.textContent = latestRp ? fmtPrice(latestRp, 0) : '--';
-
+      renderActiveChips();
       updateControlHighlights();
       updateCountdown();
       drawCandlestickChart();
     }
 
-    // --- CANDLESTICK + REALIZED PRICE + LIN/LOG SCALE RENDERER ---
+    // --- SYNCHRONIZED CANDLESTICK + MULTI-PANE ON-CHAIN RENDERER ---
     function drawCandlestickChart() {
       const key = state.activeTab;
       const cfg = ASSETS[key];
       const { visible: candles, isLiveVisible } = getSliceInfo(key);
-      const rpSeries = state.data[key].realizedSeries || [];
+      const activeOverlays = getActiveMetricsForAsset(key, 'overlay');
+      const activePanes = getActiveMetricsForAsset(key, 'pane');
+
       const rect = canvas.parentElement.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
 
@@ -628,9 +1032,9 @@
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      const pad = { top: 14, right: 86, bottom: 26, left: 14 };
+      const pad = { top: 12, right: 86, bottom: 24, left: 14 };
       const plotW = Math.max(20, w - pad.left - pad.right);
-      const totalPlotH = Math.max(60, h - pad.top - pad.bottom);
+      const totalPlotH = Math.max(80, h - pad.top - pad.bottom);
 
       if (!candles.length) {
         ctx.fillStyle = '#64748b';
@@ -648,14 +1052,33 @@
       const panTag = state.panOffset > 0 ? ` · -${state.panOffset}` : '';
       visibleMeta.textContent = `${candles.length} candles · ${fmtDuration(actualSpanMin)} · ${scaleTag}${panTag}`;
 
-      const priceH = Math.floor(totalPlotH * 0.80);
-      const gap = 8;
-      const volTop = pad.top + priceH + gap;
-      const volH = Math.max(18, totalPlotH - priceH - gap);
+      // Layout vertical space cleanly between Main Price+Vol pane and active On-Chain sub-panes
+      const paneCount = activePanes.length;
+      const paneGap = 10;
+      const mainRatio = paneCount === 0 ? 1 : (paneCount === 1 ? 0.64 : (paneCount === 2 ? 0.50 : 0.40));
+      const mainTotalH = Math.max(120, Math.floor((totalPlotH - paneCount * paneGap) * mainRatio));
+      const priceH = Math.floor(mainTotalH * (paneCount === 0 ? 0.80 : 0.84));
+      const volGap = 6;
+      const volTop = pad.top + priceH + volGap;
+      const volH = Math.max(14, mainTotalH - priceH - volGap);
 
-      const alignedRp = candles.map((c) => lookupRealizedAt(rpSeries, c.time));
+      const subPaneTotalH = Math.max(0, totalPlotH - mainTotalH - paneCount * paneGap);
+      const singleSubH = paneCount > 0 ? Math.max(44, Math.floor(subPaneTotalH / paneCount)) : 0;
 
-      // Compute vertical bounds
+      // Align all active on-chain series to the visible candle timestamps
+      const alignedOverlays = {};
+      activeOverlays.forEach((m) => {
+        const s = state.data[key].metrics[m.id] || [];
+        alignedOverlays[m.id] = candles.map((c) => lookupSeriesAt(s, c.time));
+      });
+
+      const alignedPanes = {};
+      activePanes.forEach((m) => {
+        const s = state.data[key].metrics[m.id] || [];
+        alignedPanes[m.id] = candles.map((c) => lookupSeriesAt(s, c.time));
+      });
+
+      // Compute price vertical bounds
       let minP = Infinity;
       let maxP = -Infinity;
       let maxV = 0;
@@ -666,20 +1089,19 @@
         if (c.volume > maxV) maxV = c.volume;
       }
 
-      if (state.showRealizedPrice) {
-        alignedRp.forEach((rp) => {
-          if (Number.isFinite(rp) && rp > 0) {
-            if (rp < minP) minP = rp;
-            if (rp > maxP) maxP = rp;
+      activeOverlays.forEach((m) => {
+        alignedOverlays[m.id].forEach((val) => {
+          if (Number.isFinite(val) && val > 0) {
+            if (val < minP) minP = val;
+            if (val > maxP) maxP = val;
           }
         });
-      }
+      });
 
-      // Vertical coordinate mapping (Linear vs Logarithmic)
       const isLog = state.scaleMode === 'log';
       let yPrice;
-      let yTickVals = [];
-      const yTicks = 5;
+      const yTickVals = [];
+      const yTicks = paneCount >= 2 ? 4 : 5;
 
       if (isLog) {
         const safeMin = Math.max(1e-4, minP);
@@ -715,11 +1137,29 @@
       const bodyW = Math.max(1.5, Math.min(20, slotW * 0.66));
       const xCenter = (idx) => pad.left + (idx + 0.5) * slotW;
 
+      // Vertical gridlines & shared X-axis timestamps across ALL panes
+      const maxLabels = Math.max(3, Math.floor(plotW / 108));
+      const labelStep = Math.max(1, Math.ceil(candles.length / maxLabels));
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i < candles.length; i += labelStep) {
+        const x = xCenter(i);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + totalPlotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = i === 0 ? 'left' : 'center';
+        ctx.fillText(fmtAxisTime(candles[i].time, state.intervalMin), x, pad.top + totalPlotH + 7);
+      }
+
       // Price gridlines + right Y-axis labels
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.lineWidth = 1;
       ctx.fillStyle = '#64748b';
-      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
 
@@ -732,29 +1172,12 @@
         ctx.fillText(fmtPrice(val, val >= 1000 ? 0 : cfg.decimals), pad.left + plotW + 8, y);
       });
 
-      // Subtle divider between price and volume panes
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      // Subtle divider between price and volume
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.beginPath();
-      ctx.moveTo(pad.left, volTop - gap / 2);
-      ctx.lineTo(pad.left + plotW, volTop - gap / 2);
+      ctx.moveTo(pad.left, volTop - volGap / 2);
+      ctx.lineTo(pad.left + plotW, volTop - volGap / 2);
       ctx.stroke();
-
-      // Vertical gridlines & X-axis timestamps
-      const maxLabels = Math.max(3, Math.floor(plotW / 108));
-      const labelStep = Math.max(1, Math.ceil(candles.length / maxLabels));
-      ctx.textBaseline = 'top';
-      for (let i = 0; i < candles.length; i += labelStep) {
-        const x = xCenter(i);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
-        ctx.beginPath();
-        ctx.moveTo(x, pad.top);
-        ctx.lineTo(x, pad.top + totalPlotH);
-        ctx.stroke();
-
-        ctx.fillStyle = '#64748b';
-        ctx.textAlign = i === 0 ? 'left' : 'center';
-        ctx.fillText(fmtAxisTime(candles[i].time, state.intervalMin), x, pad.top + totalPlotH + 8);
-      }
 
       // Draw Candles + Volume bars
       for (let i = 0; i < candles.length; i++) {
@@ -766,7 +1189,7 @@
 
         // Volume bar
         const vh = Math.max(1, (c.volume / maxV) * volH);
-        ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.24)' : 'rgba(239, 68, 68, 0.24)';
+        ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
         ctx.fillRect(x - bodyW / 2, volTop + volH - vh, bodyW, vh);
 
         // Wick
@@ -797,47 +1220,48 @@
         }
       }
 
-      // Draw Realized Price Line
-      if (state.showRealizedPrice) {
+      // Draw Active Price-Axis Overlays (Realized Price, STH RP, LTH RP, True Market Mean)
+      activeOverlays.forEach((m) => {
+        const arr = alignedOverlays[m.id];
         ctx.save();
         ctx.beginPath();
         ctx.rect(pad.left, pad.top, plotW, priceH);
         ctx.clip();
         ctx.beginPath();
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 1.75;
-        ctx.setLineDash([6, 3]);
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = 1.65;
+        ctx.setLineDash(m.dash || [5, 3]);
         let started = false;
-        for (let i = 0; i < alignedRp.length; i++) {
-          const rp = alignedRp[i];
-          if (!Number.isFinite(rp) || rp <= 0) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const val = arr[i];
+          if (!Number.isFinite(val) || val <= 0) continue;
           const x = xCenter(i);
-          const y = yPrice(rp);
+          const y = yPrice(val);
           if (!started) { ctx.moveTo(x, y); started = true; }
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
         ctx.restore();
 
-        const lastRp = alignedRp[alignedRp.length - 1];
-        if (Number.isFinite(lastRp) && lastRp > 0) {
-          const rpY = Math.max(pad.top + 9, Math.min(pad.top + priceH - 9, yPrice(lastRp)));
+        const lastVal = arr[arr.length - 1];
+        if (Number.isFinite(lastVal) && lastVal > 0) {
+          const ovY = Math.max(pad.top + 9, Math.min(pad.top + priceH - 9, yPrice(lastVal)));
           const tagX = pad.left + plotW + 4;
           const tagW = pad.right - 8;
-          ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
-          ctx.strokeStyle = '#22d3ee';
+          ctx.fillStyle = '#0c0c10';
+          ctx.strokeStyle = m.color;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(tagX, rpY - 8.5, tagW, 17, 3);
+          ctx.roundRect(tagX, ovY - 8, tagW, 16, 3);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#67e8f9';
-          ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = m.color;
+          ctx.font = 'bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('RP ' + fmtPrice(lastRp, 0), tagX + tagW / 2, rpY + 0.5);
+          ctx.fillText(`${m.shortLabel} ${fmtPrice(lastVal, 0)}`, tagX + tagW / 2, ovY + 0.5);
         }
-      }
+      });
 
       // Live price dashed reference line & right-axis pill
       const livePrice = state.data[key].price;
@@ -869,14 +1293,166 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(fmtPrice(livePrice, cfg.decimals), tagX + tagW / 2, liveY + 0.5);
 
-      // Minimal Hover Crosshair & Tooltip (no OHLC values)
+      // --- DRAW SYNCHRONIZED ON-CHAIN SUB-PANES ---
+      activePanes.forEach((m, pIdx) => {
+        const paneTop = pad.top + mainTotalH + paneGap + pIdx * (singleSubH + paneGap);
+        const paneH = singleSubH;
+        const arr = alignedPanes[m.id];
+
+        // Pane separator line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, paneTop - paneGap / 2);
+        ctx.lineTo(pad.left + plotW + pad.right - 4, paneTop - paneGap / 2);
+        ctx.stroke();
+
+        // Compute min/max for this sub-pane
+        let minV = Infinity;
+        let maxVal = -Infinity;
+        for (let i = 0; i < arr.length; i++) {
+          const v = arr[i];
+          if (Number.isFinite(v)) {
+            if (v < minV) minV = v;
+            if (v > maxVal) maxVal = v;
+          }
+        }
+        if (m.plotType === 'barZero' || m.plotType === 'areaZero') {
+          minV = Math.min(minV, 0);
+          maxVal = Math.max(maxVal, 0);
+        }
+        if (!Number.isFinite(minV) || !Number.isFinite(maxVal)) {
+          minV = 0;
+          maxVal = 1;
+        }
+        const span = maxVal - minV;
+        const vPad = span > 0 ? span * 0.14 : Math.max(0.1, Math.abs(maxVal) * 0.15);
+        minV -= vPad;
+        maxVal += vPad;
+
+        const innerTop = paneTop + 14;
+        const innerH = Math.max(20, paneH - 18);
+        const ySub = (v) => innerTop + innerH - ((v - minV) / (maxVal - minV)) * innerH;
+
+        // Right Y-axis min / mid / max labels
+        ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        [maxVal - vPad * 0.5, (minV + maxVal) / 2, minV + vPad * 0.5].forEach((tv) => {
+          const y = ySub(tv);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+          ctx.fillText(m.format(tv), pad.left + plotW + 8, y);
+        });
+
+        // Reference lines (e.g. 0 for NUPL/NetFlow/Z-Score, 1.0 for SOPR)
+        (m.refLines || []).forEach((rf) => {
+          if (rf.val >= minV && rf.val <= maxVal) {
+            const ry = ySub(rf.val);
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = rf.color;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, ry);
+            ctx.lineTo(pad.left + plotW, ry);
+            ctx.stroke();
+            ctx.restore();
+          }
+        });
+
+        // Plot series inside clipped pane box
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, innerTop, plotW, innerH);
+        ctx.clip();
+
+        if (m.plotType === 'barZero') {
+          const yZero = ySub(0);
+          for (let i = 0; i < arr.length; i++) {
+            const v = arr[i];
+            if (!Number.isFinite(v)) continue;
+            const x = xCenter(i);
+            const y = ySub(v);
+            ctx.fillStyle = v >= 0 ? 'rgba(16, 185, 129, 0.72)' : 'rgba(239, 68, 68, 0.72)';
+            const topY = Math.min(y, yZero);
+            const barH = Math.max(1, Math.abs(y - yZero));
+            ctx.fillRect(x - bodyW / 2, topY, bodyW, barH);
+          }
+        } else {
+          if (m.plotType === 'areaZero') {
+            const yZero = ySub(0);
+            ctx.beginPath();
+            let started = false;
+            let firstX = pad.left;
+            let lastX = pad.left;
+            for (let i = 0; i < arr.length; i++) {
+              const v = arr[i];
+              if (!Number.isFinite(v)) continue;
+              const x = xCenter(i);
+              const y = ySub(v);
+              if (!started) { ctx.moveTo(x, y); firstX = x; started = true; }
+              else ctx.lineTo(x, y);
+              lastX = x;
+            }
+            if (started) {
+              ctx.lineTo(lastX, yZero);
+              ctx.lineTo(firstX, yZero);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(52, 211, 153, 0.12)';
+              ctx.fill();
+            }
+          }
+
+          ctx.beginPath();
+          ctx.strokeStyle = m.color;
+          ctx.lineWidth = 1.6;
+          let started = false;
+          for (let i = 0; i < arr.length; i++) {
+            const v = arr[i];
+            if (!Number.isFinite(v)) continue;
+            const x = xCenter(i);
+            const y = ySub(v);
+            if (!started) { ctx.moveTo(x, y); started = true; }
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Top-left sub-pane header label (metric name + source + latest value)
+        let lastVal = null;
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (Number.isFinite(arr[i])) { lastVal = arr[i]; break; }
+        }
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.arc(pad.left + 5, paneTop + 6, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = 'bold 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const headerTxt = `${m.label.toUpperCase()} · ${m.source}`;
+        ctx.fillText(headerTxt, pad.left + 13, paneTop + 6.5);
+
+        const headerW = ctx.measureText(headerTxt).width;
+        ctx.fillStyle = m.color;
+        ctx.fillText(lastVal !== null ? m.format(lastVal) : '--', pad.left + 22 + headerW, paneTop + 6.5);
+      });
+
+      // --- SYNCHRONIZED HOVER CROSSHAIR & TOOLTIP (NO OHLC VALUES) ---
       const activeIdx = !state.isDragging && state.hoverIdx !== null && state.hoverIdx >= 0 && state.hoverIdx < candles.length
         ? state.hoverIdx
         : null;
 
       if (activeIdx !== null) {
         const c = candles[activeIdx];
-        const rp = alignedRp[activeIdx];
         const cx = xCenter(activeIdx);
         const cy = yPrice(c.close);
 
@@ -892,18 +1468,25 @@
         ctx.stroke();
         ctx.restore();
 
-        const rpRow = state.showRealizedPrice && Number.isFinite(rp)
-          ? `<div class="flex justify-between gap-3 mt-0.5"><span class="text-cyan-400">Realized</span><span class="text-cyan-300">${fmtPrice(rp, cfg.decimals)}</span></div>`
-          : '';
+        const metricRows = [...activeOverlays, ...activePanes].map((m) => {
+          const val = m.group === 'overlay' ? alignedOverlays[m.id][activeIdx] : alignedPanes[m.id][activeIdx];
+          if (!Number.isFinite(val)) return '';
+          return `
+            <div class="flex justify-between gap-3 mt-0.5">
+              <span style="color:${m.color}">${m.shortLabel}</span>
+              <span class="text-slate-200">${m.format(val)}</span>
+            </div>
+          `;
+        }).join('');
 
         tooltip.innerHTML = `
           <div class="text-slate-400 mb-0.5">${fmtFullTime(c.time)}</div>
           <div class="flex justify-between gap-3"><span class="text-slate-500">Price</span><span class="text-white font-semibold">${fmtPrice(c.close, cfg.decimals)}</span></div>
-          ${rpRow}
+          ${metricRows}
         `;
         tooltip.classList.remove('hidden');
-        const tipW = tooltip.offsetWidth || 150;
-        const tipH = tooltip.offsetHeight || 64;
+        const tipW = tooltip.offsetWidth || 165;
+        const tipH = tooltip.offsetHeight || 72;
         const left = cx + 14 + tipW > w - pad.right ? Math.max(8, cx - tipW - 14) : cx + 14;
         const top = Math.max(8, Math.min(h - tipH - 8, cy - tipH / 2));
         tooltip.style.left = `${left}px`;
@@ -915,7 +1498,7 @@
       ctx.restore();
     }
 
-    // --- LIVE DATA FETCHERS (Kraken OHLC + Ticker, CoinMetrics Realized Price) ---
+    // --- LIVE DATA FETCHERS ---
     async function fetchOhlc(key, intervalMin) {
       const cfg = ASSETS[key];
       state.isFetchingOhlc = true;
@@ -957,32 +1540,180 @@
       }
     }
 
-    async function fetchRealizedPrice() {
+    // CoinMetrics Community API: fetches full history for Realized Price, MVRV Z-Score, NUPL, Puell Multiple, Exchange Net Flow, Exchange Supply %, Hash Rate
+    async function fetchCoinMetricsForAsset(assetKey) {
+      const metricsList = assetKey === 'btc'
+        ? 'PriceUSD,CapMVRVCur,CapMrktCurUSD,IssTotUSD,FlowInExUSD,FlowOutExUSD,SplyExNtv,SplyCur,HashRate'
+        : 'PriceUSD,CapMVRVCur,CapMrktCurUSD,IssTotUSD,FlowInExUSD,FlowOutExUSD,SplyExNtv,SplyCur';
+
       try {
-        const url = 'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc,eth&metrics=PriceUSD,CapMVRVCur&frequency=1d&start_time=2015-01-01&page_size=10000';
+        const url = `https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=${assetKey}&metrics=${metricsList}&frequency=1d&start_time=2015-01-01&page_size=10000`;
         const res = await fetch(url);
         if (!res.ok) throw new Error('CoinMetrics HTTP error');
         const json = await res.json();
         const rows = json.data || [];
+        if (!rows.length) return;
 
-        const grouped = { btc: [], eth: [] };
+        const out = {
+          realizedPrice: [],
+          mvrvZScore: [],
+          nupl: [],
+          puellMultiple: [],
+          exNetFlow: [],
+          exSupplyPct: [],
+          hashRate: [],
+        };
+
+        // Running stats for MVRV Z-Score (cumulative stdDev of MarketCap) and 365d SMA for Puell Multiple
+        let mcCount = 0;
+        let mcMean = 0;
+        let mcM2 = 0;
+        const issWindow = [];
+        let issSum = 0;
+
         for (let i = 0; i < rows.length; i++) {
           const r = rows[i];
-          if (!grouped[r.asset]) continue;
+          const ts = Math.floor(new Date(r.time).getTime() / 1000);
           const p = parseFloat(r.PriceUSD);
           const mvrv = parseFloat(r.CapMVRVCur);
-          if (!Number.isFinite(p) || !Number.isFinite(mvrv) || mvrv <= 0) continue;
-          grouped[r.asset].push({
-            time: Math.floor(new Date(r.time).getTime() / 1000),
-            realizedPrice: p / mvrv,
-          });
+          const mc = parseFloat(r.CapMrktCurUSD);
+          const iss = parseFloat(r.IssTotUSD);
+          const flowIn = parseFloat(r.FlowInExUSD);
+          const flowOut = parseFloat(r.FlowOutExUSD);
+          const splyEx = parseFloat(r.SplyExNtv);
+          const splyCur = parseFloat(r.SplyCur);
+          const hr = parseFloat(r.HashRate);
+
+          if (Number.isFinite(p) && Number.isFinite(mvrv) && mvrv > 0) {
+            out.realizedPrice.push({ time: ts, value: p / mvrv });
+            out.nupl.push({ time: ts, value: 1 - (1 / mvrv) });
+          }
+
+          if (Number.isFinite(mc) && mc > 0) {
+            mcCount++;
+            const delta = mc - mcMean;
+            mcMean += delta / mcCount;
+            const delta2 = mc - mcMean;
+            mcM2 += delta * delta2;
+            const stdDev = mcCount > 30 ? Math.sqrt(mcM2 / mcCount) : 0;
+            if (stdDev > 0 && Number.isFinite(mvrv) && mvrv > 0) {
+              const rc = mc / mvrv;
+              out.mvrvZScore.push({ time: ts, value: (mc - rc) / stdDev });
+            }
+          }
+
+          if (Number.isFinite(iss) && iss > 0) {
+            issWindow.push(iss);
+            issSum += iss;
+            if (issWindow.length > 365) issSum -= issWindow.shift();
+            if (issWindow.length >= 30) {
+              const sma = issSum / issWindow.length;
+              if (sma > 0) out.puellMultiple.push({ time: ts, value: iss / sma });
+            }
+          }
+
+          if (Number.isFinite(flowIn) && Number.isFinite(flowOut)) {
+            out.exNetFlow.push({ time: ts, value: flowIn - flowOut });
+          }
+
+          if (Number.isFinite(splyEx) && Number.isFinite(splyCur) && splyCur > 0) {
+            out.exSupplyPct.push({ time: ts, value: (splyEx / splyCur) * 100 });
+          }
+
+          if (assetKey === 'btc' && Number.isFinite(hr) && hr > 0) {
+            // CoinMetrics HashRate for BTC is in TH/s -> convert to EH/s (divide by 1e6)
+            out.hashRate.push({ time: ts, value: hr / 1e6 });
+          }
         }
 
-        if (grouped.btc.length) state.data.btc.realizedSeries = grouped.btc;
-        if (grouped.eth.length) state.data.eth.realizedSeries = grouped.eth;
+        Object.entries(out).forEach(([id, arr]) => {
+          if (arr.length) {
+            state.data[assetKey].metrics[id] = arr;
+            state.metricFetchState[`${assetKey}:${id}`] = 'loaded';
+          }
+        });
+
+        onchainApiStatus.textContent = 'LIVE';
+        if (state.menuOpen) renderOnChainMenu();
         renderUI();
       } catch (e) {
-        // Keep verified CoinMetrics snapshot seed if offline
+        onchainApiStatus.textContent = 'SNAPSHOT';
+      }
+    }
+
+    // Lazy loader for BGeometrics, DefiLlama, and Mempool.space (only fetches when toggled ON, then cached)
+    async function ensureMetricLoaded(assetKey, metricId) {
+      const m = METRIC_MAP[metricId];
+      if (!m || !m.assets.includes(assetKey)) return;
+      const loadKey = `${assetKey}:${metricId}`;
+      if (state.metricFetchState[loadKey] === 'loading' || state.metricFetchState[loadKey] === 'loaded') return;
+
+      if (m.source === 'CoinMetrics') {
+        await fetchCoinMetricsForAsset(assetKey);
+        return;
+      }
+
+      state.metricFetchState[loadKey] = 'loading';
+      if (state.menuOpen) renderOnChainMenu();
+      renderActiveChips();
+
+      try {
+        if (m.source === 'BGeometrics' && m.bgEndpoint) {
+          const url = `https://bitcoin-data.com/v1/${m.bgEndpoint}?startday=2015-01-01`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('BGeometrics HTTP ' + res.status);
+          const rows = await res.json();
+          if (!Array.isArray(rows) || !rows.length) throw new Error('Empty BGeometrics data');
+          const parsed = [];
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            const ts = parseInt(r.unixTs, 10) || Math.floor(new Date(r.d).getTime() / 1000);
+            const val = parseFloat(r[m.bgKey]);
+            if (Number.isFinite(ts) && Number.isFinite(val)) {
+              parsed.push({ time: ts, value: val });
+            }
+          }
+          if (parsed.length) {
+            state.data[assetKey].metrics[metricId] = parsed;
+            state.metricFetchState[loadKey] = 'loaded';
+          }
+        } else if (m.source === 'DefiLlama') {
+          const chain = ASSETS[assetKey].llamaChain;
+          const url = `https://api.llama.fi/v2/historicalChainTvl/${chain}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('DefiLlama HTTP ' + res.status);
+          const rows = await res.json();
+          if (!Array.isArray(rows) || !rows.length) throw new Error('Empty DefiLlama data');
+          const parsed = rows
+            .filter((r) => Number.isFinite(r.date) && Number.isFinite(r.tvl))
+            .map((r) => ({ time: r.date, value: r.tvl }));
+          if (parsed.length) {
+            state.data[assetKey].metrics[metricId] = parsed;
+            state.metricFetchState[loadKey] = 'loaded';
+          }
+        } else if (m.source === 'Mempool') {
+          const url = 'https://mempool.space/api/v1/mining/hashrate/3y';
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Mempool HTTP ' + res.status);
+          const json = await res.json();
+          const rows = json.hashrates || [];
+          const parsed = rows
+            .filter((r) => Number.isFinite(r.timestamp) && Number.isFinite(r.avgHashrate))
+            .map((r) => ({ time: r.timestamp, value: r.avgHashrate / 1e18 }));
+          if (parsed.length) {
+            // Merge with any older CoinMetrics hashRate points if available
+            const existing = state.data[assetKey].metrics.hashRate || [];
+            const firstMempoolTs = parsed[0].time;
+            const older = existing.filter((pt) => pt.time < firstMempoolTs);
+            state.data[assetKey].metrics.hashRate = [...older, ...parsed];
+            state.metricFetchState[loadKey] = 'loaded';
+          }
+        }
+      } catch (e) {
+        state.metricFetchState[loadKey] = 'error';
+      } finally {
+        if (state.menuOpen) renderOnChainMenu();
+        renderUI();
       }
     }
 
@@ -1067,6 +1798,9 @@
             nextTab === 'btc' ? 1800 : 38000
           );
         }
+        // Ensure any active lazy metrics for the newly selected asset are loaded
+        getActiveMetricsForAsset(nextTab).forEach((m) => ensureMetricLoaded(nextTab, m.id));
+        if (state.menuOpen) renderOnChainMenu();
         renderUI();
         fetchOhlc(nextTab, state.intervalMin);
       });
@@ -1138,7 +1872,7 @@
             state.data[state.activeTab].ohlc[state.intervalMin] = buildSeedCandles(
               state.data[state.activeTab].price,
               state.intervalMin,
-              260,
+              state.intervalMin >= 10080 ? 540 : 260,
               state.activeTab === 'btc' ? 1800 : 38000
             );
           }
@@ -1163,10 +1897,31 @@
     zoomOutBtn.addEventListener('click', () => applyZoom(1.33));
     zoomResetBtn.addEventListener('click', resetZoomPan);
 
-    // Realized price toggle
-    rpToggleBtn.addEventListener('click', () => {
-      state.showRealizedPrice = !state.showRealizedPrice;
+    // Separate On-Chain Menu Drawer events
+    onchainMenuBtn.addEventListener('click', () => setMenuOpen(!state.menuOpen));
+    onchainCloseBtn.addEventListener('click', () => setMenuOpen(false));
+    onchainBackdrop.addEventListener('click', () => setMenuOpen(false));
+
+    onchainClearBtn.addEventListener('click', () => {
+      ONCHAIN_METRICS.forEach((m) => { state.activeMetrics[m.id] = false; });
+      renderOnChainMenu();
       renderUI();
+    });
+
+    onchainMenuBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-metric-toggle]');
+      if (!btn || btn.disabled) return;
+      toggleMetric(btn.getAttribute('data-metric-toggle'));
+    });
+
+    activeMetricChips.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-quick-remove]');
+      if (!btn) return;
+      toggleMetric(btn.getAttribute('data-quick-remove'));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.menuOpen) setMenuOpen(false);
     });
 
     // Poll interval selector
@@ -1202,7 +1957,8 @@
     syncBtn.addEventListener('click', () => {
       state.nextExpectedTick = Date.now();
       fetchOhlc(state.activeTab, state.intervalMin);
-      fetchRealizedPrice();
+      fetchCoinMetricsForAsset('btc');
+      fetchCoinMetricsForAsset('eth');
       fetchRates();
     });
 
@@ -1312,11 +2068,12 @@
 
     setInterval(updateCountdown, 1000);
 
-    // Kickstart initial paint + Kraken OHLC + CoinMetrics Realized Price + live Chrono-Sync ticker
+    // Kickstart initial paint + Kraken OHLC + CoinMetrics on-chain bundle + live Chrono-Sync ticker
     renderUI();
     fetchOhlc('btc', state.intervalMin);
     fetchOhlc('eth', state.intervalMin);
-    fetchRealizedPrice();
+    fetchCoinMetricsForAsset('btc');
+    fetchCoinMetricsForAsset('eth');
     fetchRates();
   </script>
 </body>
